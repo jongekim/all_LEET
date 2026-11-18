@@ -159,6 +159,8 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 
 `npm run build`는 Vite 정적 빌드 후 `node --import tsx scripts/prerender.ts`를 실행한다. 새 패키지나 Chromium 없이 기존 React 서버 렌더러로 공개 84개 화면을 생성한다. 렌더링 전에 기존 anon 키로 현재 공개 문항 통계 전체를 GET 한 번 수행한다. 15초 제한·건수/구조/발행본 검증을 적용하며 실패하면 빌드도 실패한다. 이후 실제 React 렌더링 중에는 외부 fetch를 금지하며 인증 세션·공지·개인 데이터를 가져오지 않는다. 브라우저는 HTML의 통계를 캐시에 넣지 않고 기존 DB 최신 조회 흐름을 따른다. 로컬 `npm run check`의 build 단계도 이 공개 읽기를 사용하므로 네트워크 연결이 필요하다.
 
+v1.14.3 점검 기간에 확인된 캐시 전송량 제한 응답에 대한 빌드 처리와 재개 후 재빌드 절차는 [홈 점검 안내](maintenance-notice.md)를 따른다.
+
 `npm run build:test`는 `e2e/fixtures/question-statistics-v2.json`의 오프라인 비교 fixture로 같은 생성기를 검증하며 운영 DB 요청은 없다. 고정 파일은 2026 두 과목의 기존 v1을 검수 대응표로 변환하고 다른 36묶음은 0표본으로 채운다. 운영 v2 발행에 사용할 수 없다. Vercel 환경에서는 fixture 옵션을 거절하여 테스트 파일이 실서비스에 배포되지 않도록 한다. Vercel Build Command는 계속 `npm run build`를 사용해야 한다. 테스트 빌드 산출물은 운영 배포에 사용하지 않는다.
 
 정답률은 코드에 하드코딩하지 않는다. 기존 절차로 DB 공개 통계를 발행한 뒤 최신 Production 배포의 Vercel Redeploy를 실행하면 새 commit/push 없이 HTML이 최신 발행본으로 바뀐다. Build Cache 사용은 해제한다. 새 학년도·정답표·집계 규칙 변경은 코드/DB 지원 범위 변경이므로 별도 개발과 배포 절차가 필요하다. [HTML 갱신 운영 절차](question-statistics-html.md)를 따른다.

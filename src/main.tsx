@@ -2,6 +2,7 @@
   import { createRoot } from "react-dom/client";
   import App from "./App.tsx";
   import { installUnsavedDdayNavigationGuard } from './utils/unsavedDdayNavigation';
+  import { isMaintenanceNoticeActive } from './utils/maintenanceNotice';
   import "./index.css";
 
   const removeNavigationGuard = installUnsavedDdayNavigationGuard(window);
@@ -57,6 +58,7 @@
 
   const rootElement = document.getElementById("root")!;
   if (rootElement.hasChildNodes()) {
+    if (!isMaintenanceNoticeActive()) rootElement.querySelector('[data-maintenance-notice]')?.remove();
     const shell = document.createElement('div');
     shell.id = 'prerender-shell';
     while (rootElement.firstChild) shell.appendChild(rootElement.firstChild);

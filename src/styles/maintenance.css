@@ -1,0 +1,189 @@
+.maintenance-notice {
+  --work-ink: #282744;
+  --work-gold: #ffcb56;
+  --work-edge: #f8e2ab;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 38%);
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--work-edge);
+  border-radius: 20px;
+  background: linear-gradient(110deg, #fffdf6 5%, #fffae9 57%, #fff2ca);
+  color: var(--work-ink);
+  box-shadow: 0 3px 9px #442e0910;
+}
+
+.maintenance-copy {
+  position: relative;
+  z-index: 1;
+  padding: 38px clamp(23px, 4vw, 55px) 43px;
+}
+
+.maintenance-copy h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 39px);
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: -0.052em;
+  word-break: keep-all;
+}
+
+.maintenance-copy p {
+  margin: 12px 0 18px;
+  color: #594c40;
+  font-size: 15px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.maintenance-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1px solid #ebcb7e;
+  border-radius: 999px;
+  background: #fff1c5;
+  color: #633d11;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.maintenance-date svg { flex: none; }
+
+.maintenance-scene {
+  position: relative;
+  width: 250px;
+  height: 192px;
+  justify-self: center;
+  pointer-events: none;
+}
+
+.maintenance-scene span,
+.maintenance-scene i,
+.maintenance-scene b,
+.maintenance-scene em { position: absolute; display: block; }
+
+.maintenance-halo {
+  inset: 8px 19px 0;
+  border-radius: 46%;
+  background: #ffe5a0;
+  transform: rotate(-12deg);
+}
+
+.maintenance-spark {
+  width: 25px;
+  aspect-ratio: 1;
+  background: #a57018;
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 37%);
+}
+
+.maintenance-spark--left { top: 33px; left: 27px; transform: scale(.72); }
+.maintenance-spark--right { top: 44px; right: 18px; }
+
+.maintenance-hammer {
+  top: 18px;
+  left: 81px;
+  width: 111px;
+  height: 127px;
+  transform: rotate(25deg);
+}
+
+.maintenance-hammer i {
+  top: 28px;
+  left: 48px;
+  width: 26px;
+  height: 91px;
+  border: 3px solid #343158;
+  border-radius: 7px 7px 11px 11px;
+  background: linear-gradient(#a19be5 24%, #7973c6 24%);
+  box-shadow: inset 4px 0 #ffffff42;
+}
+
+.maintenance-hammer b {
+  inset: 7px 10px auto 12px;
+  height: 39px;
+  border: 3px solid #343158;
+  border-radius: 15px 9px 9px 10px;
+  background: linear-gradient(180deg, #e3e1fb 30%, #b8b5e3 30%);
+  box-shadow: inset -13px 0 #807cb7, 3px 4px #9e792433;
+}
+
+.maintenance-barrier {
+  top: 98px;
+  left: 29px;
+  width: 173px;
+  height: 74px;
+  transform: rotate(-7deg);
+}
+
+.maintenance-barrier i,
+.maintenance-barrier b {
+  top: 25px;
+  width: 14px;
+  height: 49px;
+  border: 3px solid #3f3a52;
+  border-radius: 6px;
+  background: #a5a1ca;
+}
+
+.maintenance-barrier i { left: 22px; transform: rotate(8deg); }
+.maintenance-barrier b { right: 22px; transform: rotate(-8deg); }
+
+.maintenance-barrier em {
+  inset: 4px 0 auto;
+  height: 38px;
+  border: 3px solid #3f3a52;
+  border-radius: 9px;
+  background: repeating-linear-gradient(133deg, var(--work-gold) 0 15px, #514765 15px 29px);
+  box-shadow: inset 0 4px #ffffff42, 2px 4px #9e792447;
+}
+
+.maintenance-cone {
+  bottom: 11px;
+  right: 10px;
+  width: 57px;
+  height: 58px;
+  transform: rotate(9deg);
+}
+
+.maintenance-cone i {
+  inset: 0 8px 5px;
+  background: linear-gradient(#de672d 43%, #ffead0 43% 61%, #de672d 61%);
+  clip-path: polygon(39% 0, 61% 0, 97% 100%, 3% 100%);
+}
+
+.maintenance-cone::after {
+  position: absolute;
+  inset: auto 0 1px;
+  height: 10px;
+  border-radius: 5px;
+  background: #9e4424;
+  content: '';
+}
+
+.maintenance-tape {
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background: repeating-linear-gradient(132deg, #ffd477 0 13px, #fff3ce 13px 25px);
+}
+
+@media (max-width: 639px) {
+  .maintenance-notice { grid-template-columns: 1fr; }
+  .maintenance-copy { padding: 22px 20px 0; }
+  .maintenance-copy p { margin: 8px 0 12px; font-size: 14px; }
+  .maintenance-scene {
+    height: 130px;
+    margin-top: -4px;
+    transform: scale(.66);
+    transform-origin: 50% 0;
+  }
+  .maintenance-halo { bottom: -62px; }
+  .maintenance-cone { bottom: -51px; }
+}

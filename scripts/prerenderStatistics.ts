@@ -1,6 +1,7 @@
 import { validateCanonicalSnapshot, validateCanonicalGeneration, CANONICAL_STATISTICS_SELECT } from '../src/utils/canonicalStatisticsModel';
 import type { CanonicalStatistics } from '../src/types/canonicalStatistics';
 import { projectId, publicAnonKey } from '../src/utils/supabase/info';
+import { isMaintenanceNoticeActive } from '../src/utils/maintenanceNotice';
 
 export function validatePublicStatistics(value: unknown): CanonicalStatistics[] {
   if (!Array.isArray(value)) throw new Error('공개 문항 통계 응답은 배열이어야 합니다.');
@@ -21,6 +22,13 @@ export async function loadPublicStatistics(fetcher: typeof fetch = fetch): Promi
   if (!response.ok && (response.status === 404)) {
     const error = await response.json() as {code?:string};
     if (error.code === 'PGRST205' || error.code === '42P01') return [];
+  }
+  if (response.status === 402 && isMaintenanceNoticeActive()) {
+    const error = await response.json().catch(() => null) as { message?: unknown } | null;
+    if (typeof error?.message === 'string' && error.message.includes('due to the following violations: exceed_cached_egress_quota.')) {
+      console.warn('점검 기간 중 공개 문항 통계 조회가 제한되어 정답률 수치 없이 공개 HTML을 생성합니다.');
+      return [];
+    }
   }
   if (!response.ok) throw new Error(`공개 문항 통계 조회 실패 (HTTP ${response.status}).`);
   const rows = validatePublicStatistics(await response.json());

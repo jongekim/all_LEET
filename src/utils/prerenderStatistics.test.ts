@@ -29,9 +29,29 @@ describe('사전 HTML 공개 통계 조회', () => {
     await expect(loadPublicStatistics(fetcher)).rejects.toThrow('HTTP 503');
   });
 
-  it('v2 테이블 미설치만 명시적 미가용으로 처리한다',async()=>{
+  it('v2 테이블 미설치를 명시적 미가용으로 처리한다',async()=>{
     expect(await loadPublicStatistics(vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({code:'PGRST205'}),{status:404})))).toEqual([]);
     await expect(loadPublicStatistics(vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({code:'other'}),{status:404})))).rejects.toThrow('HTTP 404');
+  });
+
+  it('점검 기간 중 확인된 캐시 전송량 제한에만 수치 없이 빌드한다', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T23:59:59+09:00'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const violation = (code: string) => vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      message: `Service for this project is restricted due to the following violations: ${code}. The project owner must upgrade their plan or remove spend caps to restore service.`,
+    }, { status: 402 }));
+    try {
+      await expect(loadPublicStatistics(violation('exceed_cached_egress_quota'))).resolves.toEqual([]);
+      expect(warning).toHaveBeenCalledOnce();
+      await expect(loadPublicStatistics(violation('overdue_payment'))).rejects.toThrow('HTTP 402');
+      await expect(loadPublicStatistics(violation('exceed_cached_egress_quota, overdue_payment'))).rejects.toThrow('HTTP 402');
+
+      now.mockReturnValue(Date.parse('2026-12-10T00:00:00+09:00'));
+      await expect(loadPublicStatistics(violation('exceed_cached_egress_quota'))).rejects.toThrow('HTTP 402');
+    } finally {
+      now.mockRestore();
+      warning.mockRestore();
+    }
   });
 
   it('시간 초과/네트워크 오류를 빌드 호출자에게 전달한다', async () => {

@@ -31,6 +31,7 @@ Vercel ── Vite build/ 정적 파일·등록된 앱 shell·404 제공
 - 결과 분석 UI: `ResultPanel`의 `FieldAnalysis`가 `projectHistoricalFields`가 원본 답안·저장 정답을 검증하여 만든 별도 표시 분석을 요약하고 한 분야의 문항만 펼친다. 문항 선택 콜백은 `ResultPage`가 보관한 과목별 답안표 ref로 포커스·스크롤·일시 강조를 처리한다. `ResultRateVisibilityProvider`는 결과 화면에만 적용하여 두 과목의 공개 정답률 선택을 공유하고 브라우저 저장소에 기억한다. 기존 통계 hook의 enabled 인자를 사용하며 개인 이력/메모 API 계약은 유지한다. `useUserHistory`·답안 편집·관리자 snapshot은 저장 원본을 사용하고 화면 보정을 원본 JSON에 덧붙이지 않는다. [구현·검증](result-analysis.md) 참고.
 - 인증 provider와 Supabase 클라이언트: `src/contexts/AuthContext.tsx`
 - 화면: `src/pages/`
+- 홈 서비스 점검 안내는 `HomePage` 상단에서 사전 렌더링과 앱에 같은 컴포넌트로 표시한다. 노출 마감과 점검 중 공개 HTML 빌드 기준은 [홈 점검 안내](maintenance-notice.md)를 따른다.
 - 도메인 UI: `src/components/`
 - 범용 UI 프리미티브: `src/components/ui/`
 - 계산·정적 데이터·보조 기능: `src/utils/`

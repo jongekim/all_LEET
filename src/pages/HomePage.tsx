@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { YearSelector } from '../components/YearSelector';
 import { NoticeBanner } from '../components/NoticeBanner';
+import { MaintenanceNotice } from '../components/MaintenanceNotice';
 import { AnswerSheet } from '../components/AnswerSheet';
 import { isSingleFormYear } from '../utils/examType';
 import { getQuestionCount, gradeAnswers } from '../utils/grading';
@@ -315,6 +316,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <MaintenanceNotice />
         <NoticeBanner />
         {isAdmin && (
           <div className="flex justify-end">

@@ -54,8 +54,11 @@ for(const width of [390,1280])test(`디데이 관리자 폼과 미리보기·저
   page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'돌아가기',exact:true}).click();await expect(page).toHaveURL(/\/admin$/);
 });
 
-test('일반 사용자의 메뉴·직접 접근은 차단된다',async({page})=>{
-  const state=await mock(page,false);await page.goto('/admin/dday');await expect(page).toHaveURL('/');expect(state.patches).toHaveLength(0);
+test.describe('일반 사용자 디데이 관리 권한', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('일반 사용자의 메뉴·직접 접근은 차단된다',async({page})=>{
+    const state=await mock(page,false);await page.goto('/admin/dday');await expect(page).toHaveURL('/');expect(state.patches).toHaveLength(0);
+  });
 });
 test('브라우저 뒤로가기 취소는 미저장 입력을 유지한다',async({page})=>{
   const state=await mock(page);await page.goto('/admin');await page.getByRole('link',{name:/디데이 관리/}).click();
