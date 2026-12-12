@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, Calendar, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { DdayText } from '../components/DdayText';
+import { kstDate } from '../utils/examScheduleModel';
 
 export function SignupPage() {
   const [emailId, setEmailId] = useState('');
@@ -60,10 +61,12 @@ export function SignupPage() {
     return universityPreset;
   };
 
-  const isUnderFourteen = (dateValue: string) => {
-    if (!dateValue) return false;
-    const year = Number(dateValue.split('-')[0]);
-    return Number.isFinite(year) && year >= 2013;
+  const isAtLeastFourteen = (dateValue: string) => {
+    const [birthYear, birthMonth, birthDay] = dateValue.split('-').map(Number);
+    const [year, month, day] = kstDate(new Date()).split('-').map(Number);
+    const hasReachedBirthday = month > birthMonth || (month === birthMonth && day >= birthDay);
+    const age = year - birthYear - (hasReachedBirthday ? 0 : 1);
+    return age >= 14;
   };
 
   // 단계별 입력 노출
@@ -110,8 +113,8 @@ export function SignupPage() {
       return setError('생년월일을 입력해주세요.');
     }
 
-    if (isUnderFourteen(birthDate)) {
-      return setError('만14세 이하는 회원가입이 제한됩니다.');
+    if (!isAtLeastFourteen(birthDate)) {
+      return setError('만 14세 이상만 회원가입할 수 있습니다.');
     }
 
     if (!universityPreset) {
