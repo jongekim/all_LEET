@@ -1,6 +1,40 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker from './worker.mjs';
+import manifest from '../../src/utils/pastExamHwpManifest.json' with { type: 'json' };
+
+const hwpName = 'LEET-2021-verbal-odd.hwp';
+const hwpPath = '/original-hwp/v1/' + hwpName;
+
+test('HWP 요청은 항상 첨부로 응답하며 원본 바이트와 파일명을 제공한다', async () => {
+  const body = new Uint8Array(manifest[hwpName].bytes);
+  body[0] = 208;
+  const response = await fetchPdf(request(hwpPath + '?download=0', { headers: { Range: 'bytes=0-3' } }), {
+    get(key) {
+      assert.equal(key, hwpPath.slice(1));
+      return { size: body.length, body: new Response(body).body };
+    },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Disposition'), `attachment; filename="${hwpName}"`);
+  assert.equal(response.headers.get('Content-Length'), String(body.length));
+  assert.equal(response.headers.get('Content-Type'), 'application/octet-stream');
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=300, must-revalidate');
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), body);
+});
+
+test('HWP HEAD와 잘못된 객체 또는 메서드를 검사한다', async () => {
+  const head = await fetchPdf(request(hwpPath, { method: 'HEAD' }), {
+    head: () => ({ size: manifest[hwpName].bytes }),
+  });
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal((await fetchPdf(request(hwpPath), { get: () => null })).status, 404);
+  assert.equal((await fetchPdf(request(hwpPath), { get: () => ({ size: 1 }) })).status, 503);
+  assert.equal((await fetchPdf(request(hwpPath, { method: 'POST' }), {})).status, 405);
+  assert.equal((await fetchPdf(request('/original-hwp/v1/LEET-2017-verbal-even.hwp'), {})).status, 404);
+});
 
 const path = '/watermarked/v1/LEET-2027-reasoning-single.pdf';
 const metadata = {

@@ -1,0 +1,277 @@
+{
+  "LEET-2009-preliminary-reasoning-even.hwp": {
+    "bytes": 180224,
+    "sha256": "e768b9be141c293a2c88cd2a6c59fdbed65ab7f1e539132ca0808686105d2346",
+    "sourceBoardId": "23013"
+  },
+  "LEET-2009-preliminary-reasoning-odd.hwp": {
+    "bytes": 180224,
+    "sha256": "29ff85ed21e9348146c20bfba98c8287f5d26ac4827b93b7606cf08ee6d07291",
+    "sourceBoardId": "23013"
+  },
+  "LEET-2009-preliminary-verbal-even.hwp": {
+    "bytes": 786432,
+    "sha256": "ccd9fed1137c1056b8c6c0106c3fb94240ea0c7a5b593def96a7c5d7e6cf0959",
+    "sourceBoardId": "23011"
+  },
+  "LEET-2009-preliminary-verbal-odd.hwp": {
+    "bytes": 770048,
+    "sha256": "f872ee7acd4604e615529003dd9de3dbb33aed29d3d133cd1a55cda485a9c1d0",
+    "sourceBoardId": "23011"
+  },
+  "LEET-2009-reasoning-even.hwp": {
+    "bytes": 950272,
+    "sha256": "1aa7e97af0509391fef6eb84eca87f43fbf33e90c0668b00dd3d6066ce8c3c3f",
+    "sourceBoardId": "23020"
+  },
+  "LEET-2009-reasoning-odd.hwp": {
+    "bytes": 950272,
+    "sha256": "099462f86e6c862f82b0b2e490e1f12521b156c57a618d215c251fc8bdf09930",
+    "sourceBoardId": "23020"
+  },
+  "LEET-2009-verbal-even.hwp": {
+    "bytes": 1097728,
+    "sha256": "da4b9085e77cd4fbd64bd7ee604175ddb529fa5df3c78961b8e7986e44311d3d",
+    "sourceBoardId": "23019"
+  },
+  "LEET-2009-verbal-odd.hwp": {
+    "bytes": 1097728,
+    "sha256": "2273611de6d10ab1748c23c64d5552617424f9f219688035bc47d7fd5c209a8c",
+    "sourceBoardId": "23019"
+  },
+  "LEET-2010-reasoning-even.hwp": {
+    "bytes": 344064,
+    "sha256": "3938cbe24933f47262d6953666916e27c46d2a8dff14e9476426af2d959146bb",
+    "sourceBoardId": "25578"
+  },
+  "LEET-2010-reasoning-odd.hwp": {
+    "bytes": 344064,
+    "sha256": "443d8a6450e030906bcc5c2453326dbedb2a8323c5978914cd50ca831f560d09",
+    "sourceBoardId": "25578"
+  },
+  "LEET-2010-verbal-even.hwp": {
+    "bytes": 360448,
+    "sha256": "0e3b63ec1cd8fa5171102693e244d6749e5c7dbccef8091b680ab25d30510940",
+    "sourceBoardId": "25576"
+  },
+  "LEET-2010-verbal-odd.hwp": {
+    "bytes": 360448,
+    "sha256": "3d0d953da1b93b4baa24fa4429174516df9dbde7f1def8d9d78d5f044511f19b",
+    "sourceBoardId": "25576"
+  },
+  "LEET-2011-reasoning-even.hwp": {
+    "bytes": 786432,
+    "sha256": "90fcc381293db059af2235195aed1742c86d6c8826350ff32eaec51bdf1573e6",
+    "sourceBoardId": "28993"
+  },
+  "LEET-2011-reasoning-odd.hwp": {
+    "bytes": 786432,
+    "sha256": "0b12adff3209a7adc4bd9a317f359dbde2079ff4a1e7fafb83bb71d39ee16a03",
+    "sourceBoardId": "28993"
+  },
+  "LEET-2011-verbal-even.hwp": {
+    "bytes": 327680,
+    "sha256": "31e940561dce1bccf6587c75859dda2bf5e0ac226de77711b7fd21982e814c5d",
+    "sourceBoardId": "28992"
+  },
+  "LEET-2011-verbal-odd.hwp": {
+    "bytes": 327680,
+    "sha256": "10c9527d98d7105e6458d5f5d5cf86ae527547ec132a9985b7aff4d707bc2522",
+    "sourceBoardId": "28992"
+  },
+  "LEET-2012-reasoning-even.hwp": {
+    "bytes": 278528,
+    "sha256": "ff4681cbd5d67ddeff90c7baf6082c5d8b6fdaeb2f2caa7c6db8cf910aff95fb",
+    "sourceBoardId": "32060"
+  },
+  "LEET-2012-reasoning-odd.hwp": {
+    "bytes": 278528,
+    "sha256": "f4651fb8d14257eca84c2b6654861440cd95a6689c40dbacb324ac25bf3f7019",
+    "sourceBoardId": "32060"
+  },
+  "LEET-2012-verbal-even.hwp": {
+    "bytes": 131072,
+    "sha256": "f149cd9d6f9e6d87e9a24a8f41d8a9189a7de81284dec12001149ded52885d2f",
+    "sourceBoardId": "32058"
+  },
+  "LEET-2012-verbal-odd.hwp": {
+    "bytes": 131072,
+    "sha256": "ae9d7aba764650e2c758fdb343f9b48a85cf8f6742bbd3b4d4eccc100b978de1",
+    "sourceBoardId": "32058"
+  },
+  "LEET-2013-reasoning-even.hwp": {
+    "bytes": 147456,
+    "sha256": "1d7ae64e7c9cc2f4bc193e92767d036f82eb2a99fb25ea0b1ebda6da22b20211",
+    "sourceBoardId": "35448"
+  },
+  "LEET-2013-reasoning-odd.hwp": {
+    "bytes": 147456,
+    "sha256": "073ea90711c66c8c019b23744381a2a370caf24849e035272efaae446d156e63",
+    "sourceBoardId": "35448"
+  },
+  "LEET-2013-verbal-even.hwp": {
+    "bytes": 278528,
+    "sha256": "f861593f79de7843ed5727de50afc4f4ea6e0fffcb660c01da52db03935bbea8",
+    "sourceBoardId": "35447"
+  },
+  "LEET-2013-verbal-odd.hwp": {
+    "bytes": 278528,
+    "sha256": "b31c28d97a4ca00c9be748228cfc24d524b5693848b46f6c92b058e73a2775e9",
+    "sourceBoardId": "35447"
+  },
+  "LEET-2014-reasoning-even.hwp": {
+    "bytes": 196608,
+    "sha256": "2c215f03c963212d5accbe03da62ba4e63e4d36e49470a57b6c9c6d10bb5d3a7",
+    "sourceBoardId": "42840"
+  },
+  "LEET-2014-reasoning-odd.hwp": {
+    "bytes": 196608,
+    "sha256": "df8d37ece20dd461be4a9f5327806f3844eb1080c0de7babb4a9b1424b9ccef7",
+    "sourceBoardId": "42840"
+  },
+  "LEET-2014-verbal-even.hwp": {
+    "bytes": 131072,
+    "sha256": "f75f0937b735e97bc6cf8c10c332418114a61cbcbf46d8471e9225988e49839b",
+    "sourceBoardId": "42839"
+  },
+  "LEET-2014-verbal-odd.hwp": {
+    "bytes": 131072,
+    "sha256": "4475f25a26225621cdc32810812975aa13b6badf224d0814dfcc5eaea7110243",
+    "sourceBoardId": "42839"
+  },
+  "LEET-2015-reasoning-even.hwp": {
+    "bytes": 1622016,
+    "sha256": "81d78d0aec564f8ee7a9be0520d2698a248ce5fc23043bc619e3e5a298e6fd15",
+    "sourceBoardId": "50171"
+  },
+  "LEET-2015-reasoning-odd.hwp": {
+    "bytes": 1622016,
+    "sha256": "0555bafb6988158d312988b3a143720ff821d3993309aa9bf4918ee580ad8865",
+    "sourceBoardId": "50171"
+  },
+  "LEET-2015-verbal-even.hwp": {
+    "bytes": 622592,
+    "sha256": "50cf8f3ee75c6bbd7082b417cfcabb813e1836ab96c8080fe998df2d2e21fc0b",
+    "sourceBoardId": "50170"
+  },
+  "LEET-2015-verbal-odd.hwp": {
+    "bytes": 638976,
+    "sha256": "e32655d0b983a3120e171e65e7c949c24c254f6e94e8808ab93a6267ceddc857",
+    "sourceBoardId": "50170"
+  },
+  "LEET-2016-reasoning-even.hwp": {
+    "bytes": 606208,
+    "sha256": "5a6757fbafab48081bdb65a9a8d03aec4ebf47ae78b4b1db924e8b23ab99931f",
+    "sourceBoardId": "56652"
+  },
+  "LEET-2016-reasoning-odd.hwp": {
+    "bytes": 606208,
+    "sha256": "d76368a995df5e0ffbe17c724a88c216e4205c0d2ccc16679d216cfad5f231d6",
+    "sourceBoardId": "56652"
+  },
+  "LEET-2016-verbal-even.hwp": {
+    "bytes": 589824,
+    "sha256": "f6defa066b2f3bd806480edf2e75a4bfd8673bd356cafc6d9ed1b7e0d630dd94",
+    "sourceBoardId": "56651"
+  },
+  "LEET-2016-verbal-odd.hwp": {
+    "bytes": 589824,
+    "sha256": "777ce5f1c531ac40b6068c781f3821d3795e16c5eba632b787591e1dbd28e14e",
+    "sourceBoardId": "56651"
+  },
+  "LEET-2017-reasoning-even.hwp": {
+    "bytes": 98304,
+    "sha256": "9dbeba801c269a7456081c5d144a88e58481953f764105240b1ad93079fad7f9",
+    "sourceBoardId": "60544"
+  },
+  "LEET-2017-reasoning-odd.hwp": {
+    "bytes": 98304,
+    "sha256": "31ac33d424dd0a063aa6faf419c13adbb0be1a3e4323da4f520eb1fd423a6ab6",
+    "sourceBoardId": "60544"
+  },
+  "LEET-2017-verbal-odd.hwp": {
+    "bytes": 819200,
+    "sha256": "8ade0dda8cfbb684c54bba9fa1a47a10730e87576593b99acd89d672acd152b8",
+    "sourceBoardId": "60542"
+  },
+  "LEET-2018-reasoning-even.hwp": {
+    "bytes": 98304,
+    "sha256": "fbe8be6bbf5d97fa821bcb8b89d0e1e7e031fa4d9500c0aca6301e504a754e43",
+    "sourceBoardId": "64065"
+  },
+  "LEET-2018-reasoning-odd.hwp": {
+    "bytes": 98304,
+    "sha256": "6a82193195919734c8894d04d9b9f149fd4c63b3dd7408dbd8eaa4d6b5fbdac7",
+    "sourceBoardId": "64065"
+  },
+  "LEET-2018-verbal-even.hwp": {
+    "bytes": 409600,
+    "sha256": "0efc0b5fbd2a385d13e463e616c1664e986201281898b123debec5dfd250bf34",
+    "sourceBoardId": "64064"
+  },
+  "LEET-2018-verbal-odd.hwp": {
+    "bytes": 409600,
+    "sha256": "2f7ae2fd78d1ea4dc3abd005eb87999005c77f98645327b2aeec57afa45a1d17",
+    "sourceBoardId": "64064"
+  },
+  "LEET-2019-reasoning-even.hwp": {
+    "bytes": 180224,
+    "sha256": "e135421ef67972a3a3be55333446f02e46f45a6a29e2ec207d80fa47950775c3",
+    "sourceBoardId": "66677"
+  },
+  "LEET-2019-reasoning-odd.hwp": {
+    "bytes": 180224,
+    "sha256": "06679da7d57124916e25353e6549e34e211e31fef815567814f75d64f9c5107c",
+    "sourceBoardId": "66677"
+  },
+  "LEET-2019-verbal-even.hwp": {
+    "bytes": 1196032,
+    "sha256": "5f260b57df64ed2c7b44c5f197b39b69fbad3fe31a531647b3919a9cdd385298",
+    "sourceBoardId": "66676"
+  },
+  "LEET-2019-verbal-odd.hwp": {
+    "bytes": 1196032,
+    "sha256": "48651bf01efc1d959fc783a1edb9e86d7473146baa7004d02acc321b589ab997",
+    "sourceBoardId": "66676"
+  },
+  "LEET-2020-reasoning-even.hwp": {
+    "bytes": 435200,
+    "sha256": "2be49eee775b245b52deea12331333f7fece2be93892a1d6b54944a3911e48f0",
+    "sourceBoardId": "70785"
+  },
+  "LEET-2020-reasoning-odd.hwp": {
+    "bytes": 436224,
+    "sha256": "1c8ad78128e38e2a0c12edd4f369dee38257b9e2c32492e1f413b73c1f5de45b",
+    "sourceBoardId": "70785"
+  },
+  "LEET-2020-verbal-even.hwp": {
+    "bytes": 387072,
+    "sha256": "6b207e583f7f5ee7af6339e53433a926767fc704043af458449d5a1ad54b2f5c",
+    "sourceBoardId": "70784"
+  },
+  "LEET-2020-verbal-odd.hwp": {
+    "bytes": 385536,
+    "sha256": "8720115d3fc2918a52de82501fbb2d8d67f00bba9426305c26e4f19a4064e76a",
+    "sourceBoardId": "70784"
+  },
+  "LEET-2021-reasoning-even.hwp": {
+    "bytes": 128512,
+    "sha256": "b1019aedf92f0b12f5edb672f2f30f16fcfe93bb67157640edefe92020061e21",
+    "sourceBoardId": "75257"
+  },
+  "LEET-2021-reasoning-odd.hwp": {
+    "bytes": 129024,
+    "sha256": "aa25bd02b7af144a3116b70a81f4f0386814e5071a3a7d1d95b295845a3d4edc",
+    "sourceBoardId": "75257"
+  },
+  "LEET-2021-verbal-even.hwp": {
+    "bytes": 280064,
+    "sha256": "4c9e2621763b670a8856295b2b24a122a597af46d619c10386d23664d1d0dcc1",
+    "sourceBoardId": "75256"
+  },
+  "LEET-2021-verbal-odd.hwp": {
+    "bytes": 280064,
+    "sha256": "85f8af6d9e29c95d9eec9778f7d201d312a3c8332dc7ec7ca853217b6288ee8f",
+    "sourceBoardId": "75256"
+  }
+}

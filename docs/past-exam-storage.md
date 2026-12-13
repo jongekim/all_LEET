@@ -45,3 +45,9 @@ Storage 업로드는 웹앱 재배포 없이 완료되었다. 웹앱 연결 변�
 2026-12-13 [Vercel Preview](https://all-leet-pjbaf3roc-jekims-projects-e62391e5.vercel.app/past-exams?year=2027&subject=verbal&type=odd)에서 Chrome Playwright로 2027학년도 언어이해 PDF 열기와 다운로드를 실행했다. 열기는 같은 Preview 도메인의 새 탭에서 15쪽 PDF를 표시했다. 다운로드 요청은 Vercel CDN 로그에서 `200`과 `HIT`를 기록했다. Playwright 세션의 Chrome은 최종 저장 단계에서 ‘조직에서 차단함’을 표시했다. 이어 디버깅 연결이 없는 일반 Chrome의 새 탭에서 같은 다운로드 버튼으로 저장에 성공했고, 저장된 파일의 7,598,097바이트와 SHA-256이 원본과 일치했다. 최초 차단을 일으킨 규칙은 확인되지 않았다.
 
 [Cloudflare R2 Worker 바인딩](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/) · [Vercel 외부 Rewrite](https://vercel.com/docs/routing/rewrites#rewrites-to-external-origins) · [Vercel 전송 사용량](https://vercel.com/docs/manage-cdn-usage) · [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/)
+
+## HWP 원본
+
+신규 제공 대상은 [등록 목록](../src/utils/pastExamHwpManifest.json)의 55개이며 총 26,120,192바이트다. 권리자 이용허락이 확인된 원본 바이트만 R2 `all-leet-past-exams`의 `original-hwp/v1/`에 등록한다. 기존 `watermarked/v1/`의 PDF 객체, 공개 주소 및 캐시 설정을 유지한다.
+
+Vercel은 `/original-hwp/v1/:filename`을 기존 Worker의 동일 경로로 전달한다. Worker는 등록된 파일에 `GET`과 `HEAD`를 제공하며 파일명과 첨부 저장 응답을 반환한다. Vercel rewrite 캐시를 끄고 브라우저 캐시는 5분으로 유지한다. 공개 전 전체 GET의 SHA-256·용량과 HEAD의 파일명을 확인한다. 파일을 정정할 때는 새 버전 경로를 등록한다.

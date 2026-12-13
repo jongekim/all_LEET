@@ -93,6 +93,8 @@ VITE_PAST_EXAM_PDF_ORIGIN=same-origin npm run check
 
 Worker와 Vercel의 실제 파일 조회·캐시·구간 요청 검증은 [기출문제 Storage](past-exam-storage.md)를 따른다.
 
+HWP 링크는 `node --test cloudflare/past-exam-pdf/worker.test.mjs`와 `npm run test:e2e -- e2e/past-exams.spec.ts`로 검증한다. 화면과 Worker가 공유하는 [등록 목록](../src/utils/pastExamHwpManifest.json)에 파일명·바이트 수·SHA-256·공식 게시물 번호를 기록한다. Playwright는 첨부 응답을 모의 처리한다. `VITE_PAST_EXAM_HWP_ENABLED=false`로 빌드하면 HWP 링크를 숨긴다.
+
 ## 코드 스타일에서 관찰되는 규칙
 
 - React 함수 컴포넌트와 named export를 주로 사용한다.

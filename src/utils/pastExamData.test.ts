@@ -3,6 +3,8 @@ import { ANSWER_DATA, getCorrectAnswers } from './answerData';
 import { getQuestionCount } from './grading';
 import { getPastExamSelection, PAST_EXAM_DOCUMENTS, PAST_EXAM_YEARS } from './pastExamData';
 import { getPastExamDocuments } from './pastExamDocuments';
+import { getPastExamHwpFile } from './pastExamHwpFiles';
+import hwpManifest from './pastExamHwpManifest.json';
 import uploadRecords from '../../output/pdf/watermarked/supabase-upload-records.json';
 
 describe('기출문제 정답 데이터', () => {
@@ -75,6 +77,28 @@ describe('기출문제 정답 데이터', () => {
   it('2027학년도는 짝수형 URL로 들어와도 단일 문형을 조회한다', () => {
     expect(getPastExamSelection(new URLSearchParams('year=2027&subject=reasoning&type=even')))
       .toEqual({ year: '2027', subject: 'reasoning', examType: 'odd' });
+  });
+
+  it('공식 HWP 55개를 같은 PDF 문제지에 연결하고 보류 문형과 최신 학년도를 제외한다', () => {
+    const expectedNames = PAST_EXAM_DOCUMENTS.filter(document =>
+      (document.year === '09예비' || Number(document.year) <= 2021) &&
+      document.fileName !== 'LEET-2017-verbal-even.pdf'
+    ).map(document => document.fileName.replace(/\.pdf$/, '.hwp'));
+    expect(expectedNames).toHaveLength(55);
+    expect(Object.keys(hwpManifest).sort()).toEqual(expectedNames.sort());
+    expect(new Set(Object.values(hwpManifest).map(entry => entry.sha256)).size).toBe(55);
+
+    for (const [fileName, entry] of Object.entries(hwpManifest)) {
+      expect(entry.bytes).toBeGreaterThan(0);
+      expect(entry.sha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(entry.sourceBoardId).toMatch(/^\d+$/);
+      expect(getPastExamHwpFile(fileName.replace(/\.hwp$/, '.pdf'))).toMatchObject({
+        fileName,
+        url: `/original-hwp/v1/${fileName}`,
+      });
+    }
+    expect(getPastExamHwpFile('LEET-2017-verbal-even.pdf')).toBeUndefined();
+    expect(getPastExamHwpFile('LEET-2027-verbal-single.pdf')).toBeUndefined();
   });
 
   it('빈 URL과 잘못된 선택을 지원하는 기본값으로 보정한다', () => {

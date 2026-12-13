@@ -1,8 +1,9 @@
 import { Download, FileText, ArrowUpRight } from 'lucide-react';
 import type { PastExamDocument } from '../types/pastExam';
+import type { PastExamHwpFile } from '../utils/pastExamHwpFiles';
 import { usageAnalytics } from '../utils/usageAnalytics';
 
-export function PastExamFiles({ documents }: { documents: PastExamDocument[] }) {
+export function PastExamFiles({ documents, hwpFile }: { documents: PastExamDocument[]; hwpFile?: PastExamHwpFile }) {
   if (documents.length === 0) {
     return <p className="text-sm text-gray-600">선택한 유형의 문제지는 아직 준비 중입니다.</p>;
   }
@@ -28,6 +29,22 @@ export function PastExamFiles({ documents }: { documents: PastExamDocument[] }) 
           </div>
         </li>
       ))}
+      {hwpFile && (
+        <li className="past-exam-file past-exam-hwp-file">
+          <div className="past-exam-file-info">
+            <span className="past-exam-file-icon"><FileText size={24} aria-hidden="true" /></span>
+            <div>
+              <p className="past-exam-file-title">HWP 원본</p>
+              <p className="past-exam-file-meta">HWP · {hwpFile.sizeLabel}</p>
+            </div>
+          </div>
+          <div className="past-exam-file-actions past-exam-hwp-actions">
+            <a className="past-exam-link" href={hwpFile.url} download={hwpFile.fileName}>
+              <Download size={16} aria-hidden="true" /> HWP 다운로드
+            </a>
+          </div>
+        </li>
+      )}
     </ul>
   );
 }

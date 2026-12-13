@@ -15,10 +15,12 @@ import { SCORE_DATA } from '../utils/scoreData';
 import { getQuestionCount } from '../utils/grading';
 import { getPastExamSelection, PAST_EXAM_YEARS } from '../utils/pastExamData';
 import { getPastExamDocuments } from '../utils/pastExamDocuments';
+import { getPastExamHwpFile } from '../utils/pastExamHwpFiles';
 import '../styles/past-exams.css';
 import '../styles/past-exam-data-guide.css';
 
 const PAST_EXAM_DOCUMENTS = getPastExamDocuments(import.meta.env.VITE_PAST_EXAM_PDF_ORIGIN);
+const HWP_ENABLED = import.meta.env.VITE_PAST_EXAM_HWP_ENABLED !== 'false';
 
 export function PastExamsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,6 +31,8 @@ export function PastExamsPage() {
   const typeLabel = isSingleForm ? '단일 문형' : examType === 'odd' ? '홀수형' : '짝수형';
   const documents = PAST_EXAM_DOCUMENTS.filter(document =>
     document.year === year && document.subject === subject && (document.examType === 'single' || document.examType === examType));
+  const pdfFileName = documents[0]?.fileName;
+  const hwpFile = HWP_ENABLED && pdfFileName ? getPastExamHwpFile(pdfFileName) : undefined;
   const alternativeDocument = documents.length === 0
     ? PAST_EXAM_DOCUMENTS.find(document => document.year === year && document.subject === subject)
     : undefined;
@@ -112,10 +116,10 @@ export function PastExamsPage() {
           <div className="past-exam-section-heading">
             <BookOpen size={20} aria-hidden="true" />
             <h2 id="past-exam-file-heading">문제지</h2>
-            <span className="past-exam-badge">PDF</span>
+            <span className="past-exam-badge">{hwpFile ? 'PDF · HWP' : 'PDF'}</span>
           </div>
           <p className="past-exam-section-description">{yearLabel} · {subjectLabel} · {typeLabel}</p>
-          <PastExamFiles documents={documents} />
+          <PastExamFiles documents={documents} hwpFile={hwpFile} />
           {alternativeDocument && <div className="mt-4">
             <button type="button" className="past-exam-link" onClick={() => setSearchParams(selectionParams('type', alternativeDocument.examType === 'even' ? 'even' : 'odd'))}>
               {alternativeDocument.examType === 'odd' ? '홀수형' : '짝수형'} 문제지 보기

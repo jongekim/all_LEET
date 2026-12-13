@@ -10,7 +10,7 @@ all_LEET은 Vite로 빌드되는 React 단일 페이지 애플리케이션(SPA)�
  ├─ Supabase Postgres (채팅, 커뮤니티, 오답 메모, 발행된 문항 통계)
  ├─ Supabase Realtime (채팅 INSERT 구독)
  ├─ Supabase Storage (커뮤니티 이미지)
- ├─ Vercel PDF 경로 → Cloudflare Worker → 비공개 R2 Standard (공개 기출문제 PDF)
+ ├─ Vercel PDF·HWP 경로 → Cloudflare Worker → 비공개 R2 Standard (공개 기출문제)
  ├─ Edge Functions usage-events / admin-analytics
  │    └─ private product_* 통계·세션·회원 최초 이용·관리자 조회 이력
  └─ Edge Function make-server-cd835c22
@@ -84,6 +84,8 @@ DB의 공개 발행 통계가 갱신되어도 이미 배포된 HTML은 자동 �
 - 스타일은 Tailwind 유틸리티 클래스 위주이며, 범용 UI는 Radix 기반 컴포넌트를 사용한다.
 
 ## 배포 및 PWA
+
+HWP 원본은 PDF와 같은 학년도·과목·문형으로 연결한다. 화면과 Worker는 [`pastExamHwpManifest.json`](../src/utils/pastExamHwpManifest.json)을 공유한다. Vercel의 `/original-hwp/v1/` 경로에서 첨부 다운로드를 제공하고 기존 PDF 목록이 78개 기출 선택 URL의 기준이 된다. [HWP 제공 설계](past-exam-hwp-design.md)
 
 - Vite `outDir`은 `build/`이고 public 디렉터리는 `src/public/`이다.
 - `vercel.json`은 정적 파일 캐시 헤더, 공개 HTML·개인 shell·커뮤니티 함수 rewrite를 설정한다. 포괄 fallback은 없으며 없는 주소는 실제 404다. 공개 HTML은 no-store로 응답하고 자산은 기존 장기 캐시를 유지한다. vendor chunk 분리로 앱 변경 후 라이브러리 캐시를 재사용하며 정적 import는 유지한다. 기출 PDF 78개의 열기·다운로드 주소는 `pastExamDocuments.ts`가 등록 내역으로 생성한다. 운영 빌드의 `VITE_PAST_EXAM_PDF_ORIGIN=same-origin`은 각 배포 도메인의 `/watermarked/v1/` 경로를 사용한다. Vercel의 외부 rewrite가 Cloudflare Worker에 요청을 전달하고 Worker는 비공개 R2 버킷에서 파일을 읽는다. [기출문제 Storage](past-exam-storage.md)를 따른다. 원본 PDF·HWP는 로컬 다운로드 보관 영역에 유지하고 웹 빌드에 포함하지 않는다. `pastExamData.ts`가 정답 학년도와 문제지 학년도를 합쳐 선택 목록을 구성한다. 기출 PDF 유형은 단일 문형도 지원하되 기존 채점 타입은 홀수형·짝수형을 유지한다.

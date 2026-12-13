@@ -11,6 +11,15 @@
       ]
     },
     {
+      "source": "/original-hwp/v1/:filename",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "0"
+        }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         {
@@ -319,6 +328,7 @@
   ],
   "rewrites": [
     {"source":"/watermarked/v1/:filename","destination":"https://past-exam-pdf.all-leet.workers.dev/watermarked/v1/:filename"},
+    {"source":"/original-hwp/v1/:filename","destination":"https://past-exam-pdf.all-leet.workers.dev/original-hwp/v1/:filename"},
     {"source":"/sw.js","destination":"/sw.js"},
     {"source":"/manifest.json","destination":"/manifest.json"},
     {"source":"/sitemap.xml","destination":"/sitemap.xml"},

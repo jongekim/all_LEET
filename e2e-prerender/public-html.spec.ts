@@ -89,12 +89,14 @@ test('자바스크립트 없이 홈과 선택한 기출문제·PDF 링크를 읽
     : `https://jkxxtyaanyhmjbdtybkp.supabase.co/storage/v1/object/public/past-exams/watermarked/v1/${fileName}`;
   await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', openUrl);
   await expect(page.getByRole('link', { name: '다운로드', exact: true })).toHaveAttribute('href', `${openUrl}?download=${pdfOrigin ? '1' : fileName}`);
+  await expect(page.getByRole('link', { name: 'HWP 다운로드', exact: true })).toHaveAttribute('href', '/original-hwp/v1/LEET-2018-reasoning-even.hwp');
   await page.getByText('학년도별 기출', { exact: true }).click();
   const yearLink = page.getByRole('link', { name: '2027', exact: true });
   const yearHref = new URL((await yearLink.getAttribute('href'))!, page.url());
   expect(Object.fromEntries(yearHref.searchParams)).toMatchObject({ year: '2027', subject: 'reasoning', type: 'odd' });
   await yearLink.click();
   await expect(page.getByText('2027학년도 · 추리논증 · 단일 문형', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'HWP 다운로드', exact: true })).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await context.close();

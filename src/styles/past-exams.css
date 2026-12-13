@@ -67,6 +67,7 @@
 .answer-key-value:last-child { margin-bottom: 12px; }
 .past-exam-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .past-exam-file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.past-exam-hwp-file { margin-top: 16px; padding-top: 16px; border-top: 1px solid #edf2f7; }
 .past-exam-link { min-height: 44px; padding: 8px 12px; border: 1px solid #dbeafe; border-radius: 8px; color: #1d4ed8; font-size: 14px; }
 .past-exam-link:hover { background: #eff6ff; }
 .past-exam-download { background: #2563eb; color: white; border-color: #2563eb; }
@@ -92,6 +93,7 @@
   .past-exam-choice { padding: 10px 4px; font-size: 13px; }
   .past-exam-file { gap: 20px; }
   .past-exam-file-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .past-exam-hwp-actions { grid-template-columns: 1fr; }
   .past-exam-link { justify-content: center; }
   .past-exam-table-heading { padding: 20px 16px; }
   .past-exam-review-description > :first-child { font-size: 16px; }

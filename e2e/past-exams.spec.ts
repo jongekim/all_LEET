@@ -3,6 +3,7 @@ import { getCorrectAnswers } from '../src/utils/answerData';
 import { getQuestionCount, gradeAnswers } from '../src/utils/grading';
 import { SCORE_DATA } from '../src/utils/scoreData';
 import { PAST_EXAM_DOCUMENTS } from '../src/utils/pastExamData';
+import { getPastExamHwpFile } from '../src/utils/pastExamHwpFiles';
 
 const pdfOrigin = process.env.VITE_PAST_EXAM_PDF_ORIGIN?.trim().replace(/\/$/, '');
 
@@ -81,7 +82,7 @@ test('홈 바로가기, 시험 선택, 새로고침과 뒤로가기', async ({ p
   await page.goForward();
   await expect(page.getByLabel('시험 학년도')).toHaveValue('09예비');
   await expectReviewHidden(page);
-  await expect(page.getByText('HWP 원본', { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'HWP 다운로드', exact: true })).toHaveAttribute('href', '/original-hwp/v1/LEET-2009-preliminary-reasoning-even.hwp');
   await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveCount(1);
   await expect(page.getByRole('link', { name: '다운로드', exact: true })).toHaveAttribute('href', downloadUrl('LEET-2009-preliminary-reasoning-even.pdf'));
 });
@@ -216,7 +217,28 @@ test('전개년·전과목·전문형 선택이 워터마크 PDF에 연결되고
     if (document.examType !== 'single') await page.getByRole('link', { name: document.examType === 'odd' ? '홀수형' : '짝수형', exact: true }).click();
     await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', openUrl(document.fileName));
     await expect(page.getByRole('link', { name: '다운로드', exact: true })).toHaveAttribute('href', downloadUrl(document.fileName));
+    const hwp = getPastExamHwpFile(document.fileName);
+    const hwpLink = page.getByRole('link', { name: 'HWP 다운로드', exact: true });
+    if (hwp) await expect(hwpLink).toHaveAttribute('href', hwp.url);
+    else await expect(hwpLink).toHaveCount(0);
   }
+});
+
+test('모바일에서 선택한 홀수형 HWP를 파일명 그대로 저장한다', async ({ page }) => {
+  const fileName = 'LEET-2021-verbal-odd.hwp';
+  await page.route(`**/original-hwp/v1/${fileName}`, route => route.fulfill({
+    contentType: 'application/octet-stream',
+    headers: { 'Content-Disposition': `attachment; filename="${fileName}"` },
+    body: Buffer.from('d0cf11e0a1b11ae1', 'hex'),
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/past-exams?year=2021&subject=verbal&type=odd');
+  await expect(page.locator('.past-exam-badge')).toHaveText('PDF · HWP');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'HWP 다운로드', exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(fileName);
+  expect(await download.failure()).toBeNull();
 });
 
 test('2027학년도 단일 문형 PDF와 정답·환산표를 제공한다', async ({ page }, testInfo) => {
@@ -270,7 +292,7 @@ test('09예비 짝수형도 모바일에서 워터마크 PDF로 다운로드한�
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto('/past-exams?year=09예비&subject=verbal&type=even');
   await expect(page.getByText('09학년도 예비시험 언어이해 짝수형 문제지', { exact: true })).toBeVisible();
-  await expect(page.getByText(/HWP/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'HWP 다운로드', exact: true })).toHaveCount(1);
   await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('pdf-download.png'), fullPage: true });

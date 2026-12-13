@@ -6,7 +6,9 @@
 
 09예비 및 2009~2026학년도 두 과목의 홀수형·짝수형 76개와 2027학년도 단일 문형 두 과목 2개, 총 **78개 모두 워터마크 PDF**로 제공한다. 워터마크는 하단 중앙의 연한 회색 문구 `리트 채점은 all LEET`이다. 2017 언어이해 짝수형은 사용자가 교체한 정상 PDF를 기준으로 한다. 같은 파일을 다른 문형으로 복제하지 않는다.
 
-`pastExamDocuments.ts`는 [Storage 업로드 기록](../output/pdf/watermarked/supabase-upload-records.json)의 공개 URL·파일명·실제 용량으로 등록한다. 운영 서비스의 열기 링크는 같은 도메인의 PDF를 새 탭에서 연다. 다운로드는 `?download=1`로 파일명과 attachment 응답을 받는다. Vercel은 이 경로를 Cloudflare Worker에 전달하고 Worker가 R2의 PDF를 읽는다. 출처 링크 및 HWP 뷰어 안내는 표시하지 않는다.
+`pastExamDocuments.ts`는 [Storage 업로드 기록](../output/pdf/watermarked/supabase-upload-records.json)의 공개 URL·파일명·실제 용량으로 등록한다. 운영 서비스의 열기 링크는 같은 도메인의 PDF를 새 탭에서 연다. 다운로드는 `?download=1`로 파일명과 attachment 응답을 받는다. Vercel은 이 경로를 Cloudflare Worker에 전달하고 Worker가 R2의 PDF를 읽는다.
+
+같은 과목·문형의 HWP 원본이 등록된 경우 PDF 아래에 `HWP 원본` 행과 `HWP 다운로드` 링크를 표시한다. 09예비 및 2009~2021학년도 55개를 [HWP 등록 목록](../src/utils/pastExamHwpManifest.json)에 연결한다. [파일 확보와 제외 범위](past-exam-hwp-design.md)
 
 문제지 아래에 “전개년·전과목 문제지는 모두 PDF로 제공합니다.” 및 “법학적성시험 문제의 저작권은 법학전문대학원협의회에 있습니다.”를 표시한다. 확보 경위와 원본 해시는 [원본 보관 기록](past-exam-files.md)에 유지한다. 이전 정적 원본은 `downloads/past-exams-original-archive/`에 보존하고 빌드에 포함하지 않는다.
 
@@ -25,7 +27,7 @@
 3. 공개 다운로드의 PDF 헤더·MIME·용량·SHA-256을 확인하고 `pastExamDocuments.ts`에 PDF 공개 URL·파일명·용량을 등록한다. 업로드 기록과 문서를 함께 갱신한다.
 4. `npm run check`와 공개 파일 다운로드 검증을 수행한다. `main` push는 실서비스 배포를 시작하므로 사용자의 명시적인 요청 후 실행한다.
 
-등록 항목의 형식은 `format: 'pdf'`로 제한한다. URL·학년도·과목·문형 매칭은 단위 테스트에서 업로드 기록과 비교한다. 아직 확보하지 못한 파일이나 다른 문형의 파일을 등록하지 않는다. 2027 채점 데이터 추가는 정적 정답·환산 테이블을 갱신하며 기존 Storage 객체·RLS·인증·DB 스키마는 변경하지 않는다.
+PDF 등록 항목의 형식은 `format: 'pdf'`로 유지한다. HWP는 해당 PDF 파일명에 대응하는 별도 등록 항목으로 제공한다. [HWP 업로드 절차](past-exam-storage.md#hwp-원본) URL·학년도·과목·문형 매칭은 단위 테스트에서 업로드 기록과 비교한다. 아직 확보하지 못한 파일이나 다른 문형의 파일을 등록하지 않는다. 2027 채점 데이터 추가는 정적 정답·환산 테이블을 갱신하며 기존 Storage 객체·RLS·인증·DB 스키마는 변경하지 않는다.
 
 ## 검증
 
