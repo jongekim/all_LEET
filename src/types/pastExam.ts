@@ -7,6 +7,7 @@ export interface PastExamDocument {
   format: 'pdf';
   title: string;
   url: string;
+  downloadUrl: string;
   fileName: string;
   sizeLabel?: string;
 }

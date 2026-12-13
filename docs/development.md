@@ -78,11 +78,20 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 - 화면 E2E: Playwright Chromium이 `e2e/`의 공개 읽기 전용 흐름을 실행한다. 로컬 최초 실행 전에는 `npx playwright install chromium`으로 브라우저를 설치한다.
 - CI: `.github/workflows/quality.yml`은 pull request와 수동 실행에서 Node 20.19.0과 Deno 2.9.5로 lint, typecheck, unit test, Edge 타입·보안 테스트, 화면 E2E, `build:test`와 HTML 검증을 실행한다. HTML 테스트는 고정 공개 집계 파일을 사용하여 운영 DB에 접근하지 않는다. lockfile의 설치 전략에 맞춰 `npm ci --legacy-peer-deps`를 사용한다. `main` push 이후가 아니라 PR 단계에서 실패를 발견하도록 구성했다.
 
-기출문제 78개는 Supabase Storage의 워터마크 PDF를 직접 참조하므로 빌드에 PDF·HWP를 복사하지 않는다. 이전 정적 원본은 `downloads/past-exams-original-archive/`에 보존하며, `downloads/`의 원본·ZIP은 git에서 제외한다. 공개 파일 URL·등록 목록·검증 기록은 버전 관리한다. 문제지 정정 시 기존 파일을 덮어쓰지 않고 새 Storage 버전 경로로 등록한다. [등록 절차](past-exams.md)를 따른다.
+기출문제 78개는 Vercel PDF 경로와 Cloudflare Worker를 거쳐 R2 Standard에서 제공한다. 빌드에 PDF·HWP를 복사하지 않는다. 이전 정적 원본은 `downloads/past-exams-original-archive/`에 보존하며, `downloads/`의 원본·ZIP은 git에서 제외한다. 공개 파일 URL·등록 목록·검증 기록은 버전 관리한다. 문제지 정정 시 기존 파일을 덮어쓰지 않고 새 Storage 버전 경로로 등록한다. [등록 절차](past-exams.md)를 따른다.
 
 `output/`의 가공 PDF도 중복 바이너리 산출물이므로 git에서 제외하고, 파일 목록·해시·변환 및 Storage 업로드 기록은 버전 관리한다. 워터마크 PDF 78개의 보관 경로는 [기출문제 Storage](past-exam-storage.md)에 기록한다.
 
 빌드는 `build/` 파일을 갱신한다. 검증 뒤에는 의도하지 않은 산출물 변경이 있는지 확인한다.
+
+PDF 운영 설정은 `.env.production`에 공개 값 `VITE_PAST_EXAM_PDF_ORIGIN=same-origin`으로 기록한다. 브라우저와 사전 렌더링의 PDF 링크는 같은 배포 주소를 사용한다. 로컬 개발 기본값은 기존 Supabase 링크이며, 검증에는 다음 명령을 사용한다. 화면 테스트의 PDF 응답은 모의 처리한다.
+
+```sh
+node --test cloudflare/past-exam-pdf/worker.test.mjs
+VITE_PAST_EXAM_PDF_ORIGIN=same-origin npm run check
+```
+
+Worker와 Vercel의 실제 파일 조회·캐시·구간 요청 검증은 [기출문제 Storage](past-exam-storage.md)를 따른다.
 
 ## 코드 스타일에서 관찰되는 규칙
 

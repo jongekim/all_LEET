@@ -22,6 +22,7 @@ describe('기출 자료 표시', () => {
     const container = render(<PastExamFiles documents={[{
       year: '09예비', subject: 'verbal', examType: 'even', format: 'pdf', title: '예비 짝수형 문제지',
       url: 'https://example.test/LEET-preliminary.pdf', fileName: 'LEET-preliminary.pdf',
+      downloadUrl: 'https://example.test/LEET-preliminary.pdf?download=LEET-preliminary.pdf',
     }]} />);
     expect(container).not.toHaveTextContent('HWP');
     expect(container).toHaveTextContent('PDF 열기');
@@ -32,13 +33,15 @@ describe('기출 자료 표시', () => {
   it('등록된 PDF의 열기·다운로드만 제공하고 출처 표시는 제거한다', () => {
     const container = render(<PastExamFiles documents={[{
       year: '2026', subject: 'verbal', examType: 'odd', format: 'pdf', title: '테스트 문제지',
-      url: '/past-exams/2026/test.pdf', fileName: 'LEET-test.pdf', sizeLabel: '1 MB',
+      url: 'https://pdf.example.test/watermarked/v1/LEET-test.pdf', fileName: 'LEET-test.pdf', sizeLabel: '1 MB',
+      downloadUrl: 'https://pdf.example.test/watermarked/v1/LEET-test.pdf?download=1',
     }]} />);
     const [open, download] = container.querySelectorAll('a');
     expect(open).toHaveTextContent('PDF 열기');
-    expect(open).toHaveAttribute('href', '/past-exams/2026/test.pdf');
+    expect(open).toHaveAttribute('href', 'https://pdf.example.test/watermarked/v1/LEET-test.pdf');
     expect(open).toHaveAttribute('target', '_blank');
     expect(download).toHaveAttribute('download', 'LEET-test.pdf');
+    expect(download).toHaveAttribute('href', 'https://pdf.example.test/watermarked/v1/LEET-test.pdf?download=1');
     expect(container.querySelectorAll('a')).toHaveLength(2);
     expect(container).not.toHaveTextContent('출처');
     expect(container).toHaveTextContent('PDF · 1 MB');

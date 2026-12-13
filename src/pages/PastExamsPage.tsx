@@ -13,9 +13,12 @@ import { PastExamReview } from '../components/PastExamReview';
 import { ANSWER_DATA, getCorrectAnswers } from '../utils/answerData';
 import { SCORE_DATA } from '../utils/scoreData';
 import { getQuestionCount } from '../utils/grading';
-import { getPastExamSelection, PAST_EXAM_DOCUMENTS, PAST_EXAM_YEARS } from '../utils/pastExamData';
+import { getPastExamSelection, PAST_EXAM_YEARS } from '../utils/pastExamData';
+import { getPastExamDocuments } from '../utils/pastExamDocuments';
 import '../styles/past-exams.css';
 import '../styles/past-exam-data-guide.css';
+
+const PAST_EXAM_DOCUMENTS = getPastExamDocuments(import.meta.env.VITE_PAST_EXAM_PDF_ORIGIN);
 
 export function PastExamsPage() {
   const [searchParams, setSearchParams] = useSearchParams();

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANSWER_DATA, getCorrectAnswers } from './answerData';
 import { getQuestionCount } from './grading';
 import { getPastExamSelection, PAST_EXAM_DOCUMENTS, PAST_EXAM_YEARS } from './pastExamData';
+import { getPastExamDocuments } from './pastExamDocuments';
 import uploadRecords from '../../output/pdf/watermarked/supabase-upload-records.json';
 
 describe('기출문제 정답 데이터', () => {
@@ -33,13 +34,15 @@ describe('기출문제 정답 데이터', () => {
   }
 
   it('두 과목의 홀수형·짝수형 및 단일 문형 문제지 78개를 등록한다', () => {
-    expect(PAST_EXAM_DOCUMENTS).toHaveLength(78);
-    expect(new Set(PAST_EXAM_DOCUMENTS.map(document => document.url)).size).toBe(78);
-    expect(PAST_EXAM_DOCUMENTS.filter(document => document.format === 'pdf')).toHaveLength(78);
-    for (const document of PAST_EXAM_DOCUMENTS) {
+    const legacyDocuments = getPastExamDocuments();
+    expect(legacyDocuments).toHaveLength(78);
+    expect(new Set(legacyDocuments.map(document => document.url)).size).toBe(78);
+    expect(legacyDocuments.filter(document => document.format === 'pdf')).toHaveLength(78);
+    for (const document of legacyDocuments) {
       const uploaded = uploadRecords.files.find(file => file.year === document.year && file.subject === document.subject && file.examType === document.examType);
       expect(uploaded).toBeDefined();
       expect(document.url).toBe(uploaded?.publicUrl);
+      expect(document.downloadUrl).toBe(`${document.url}?download=${document.fileName}`);
       expect(document.fileName).toBe(uploaded?.fileName);
       expect(document.sizeLabel).toBe(`${((uploaded?.bytes ?? 0) / 1024 / 1024).toFixed(1)} MB`);
       expect(document.url).toContain('/past-exams/watermarked/v1/');
@@ -51,6 +54,21 @@ describe('기출문제 정답 데이터', () => {
         const documents = PAST_EXAM_DOCUMENTS.filter(document => document.year === year && document.subject === subject);
         expect(documents.map(document => document.examType).sort()).toEqual(year === '2027' ? ['single'] : ['even', 'odd']);
       }
+    }
+  });
+
+  it.each([
+    ['https://pdf.example.com/', 'https://pdf.example.com'],
+    ['same-origin', ''],
+  ])('R2 설정 %s에 따라 78개 객체와 다운로드 링크를 사용한다', (configuredOrigin, origin) => {
+    const documents = getPastExamDocuments(configuredOrigin);
+    expect(documents).toHaveLength(78);
+    expect(new Set(documents.map(document => document.url)).size).toBe(78);
+    for (const document of documents) {
+      const record = uploadRecords.files.find(file => file.fileName === document.fileName);
+      expect(record).toBeDefined();
+      expect(document.url).toBe(`${origin}/${record?.objectPath}`);
+      expect(document.downloadUrl).toBe(`${document.url}?download=1`);
     }
   });
 

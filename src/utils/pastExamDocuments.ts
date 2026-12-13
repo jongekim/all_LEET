@@ -2,7 +2,7 @@ import type { PastExamDocument } from '../types/pastExam';
 
 // 검증된 워터마크 PDF 78개: output/pdf/watermarked/supabase-upload-records.json
 // 2027학년도는 홀수형·짝수형 구분 없는 단일 문형입니다.
-export const PAST_EXAM_DOCUMENTS: PastExamDocument[] = [
+const STORAGE_DOCUMENTS: Omit<PastExamDocument, 'downloadUrl'>[] = [
   {
     year: '09예비', subject: 'reasoning', examType: 'odd', format: 'pdf',
     title: '09학년도 예비시험 추리논증 홀수형 문제지',
@@ -472,3 +472,30 @@ export const PAST_EXAM_DOCUMENTS: PastExamDocument[] = [
     sizeLabel: '7.2 MB',
   },
 ];
+
+export function getPastExamDocuments(configuredOrigin?: string): PastExamDocument[] {
+  const origin = configuredOrigin?.trim();
+  if (!origin) {
+    return STORAGE_DOCUMENTS.map(document => ({
+      ...document,
+      downloadUrl: `${document.url}?download=${encodeURIComponent(document.fileName)}`,
+    }));
+  }
+
+  let prefix = '';
+  if (origin !== 'same-origin') {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'https:' || ![parsed.origin, `${parsed.origin}/`].includes(origin)) {
+      throw new Error('VITE_PAST_EXAM_PDF_ORIGIN에는 HTTPS 출처 또는 same-origin을 지정할 수 있습니다.');
+    }
+    prefix = parsed.origin;
+  }
+
+  return STORAGE_DOCUMENTS.map(document => {
+    const objectPath = new URL(document.url).pathname.replace('/storage/v1/object/public/past-exams', '');
+    const url = `${prefix}${objectPath}`;
+    return { ...document, url, downloadUrl: `${url}?download=1` };
+  });
+}
+
+export const PAST_EXAM_DOCUMENTS = getPastExamDocuments();

@@ -1,3 +1,4 @@
+import { loadEnv } from 'vite';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { getPrerenderPages } from '../scripts/prerenderRoutes';
@@ -82,7 +83,12 @@ test('자바스크립트 없이 홈과 선택한 기출문제·PDF 링크를 읽
   await page.goto('http://127.0.0.1:4173/past-exams?type=even&year=2018&subject=reasoning&campaign=test');
   await expect(page).toHaveTitle(/2018학년도 추리논증 짝수형/);
   await expect(page.getByText('2018학년도 · 추리논증 · 짝수형', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', /\/past-exams\/watermarked\/v1\//);
+  const pdfOrigin = loadEnv('production', process.cwd(), 'VITE_').VITE_PAST_EXAM_PDF_ORIGIN?.trim().replace(/\/$/, '');
+  const fileName = 'LEET-2018-reasoning-even.pdf';
+  const openUrl = pdfOrigin ? `${pdfOrigin === 'same-origin' ? '' : pdfOrigin}/watermarked/v1/${fileName}`
+    : `https://jkxxtyaanyhmjbdtybkp.supabase.co/storage/v1/object/public/past-exams/watermarked/v1/${fileName}`;
+  await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', openUrl);
+  await expect(page.getByRole('link', { name: '다운로드', exact: true })).toHaveAttribute('href', `${openUrl}?download=${pdfOrigin ? '1' : fileName}`);
   await page.getByText('학년도별 기출', { exact: true }).click();
   const yearLink = page.getByRole('link', { name: '2027', exact: true });
   const yearHref = new URL((await yearLink.getAttribute('href'))!, page.url());

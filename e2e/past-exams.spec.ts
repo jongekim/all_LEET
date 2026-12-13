@@ -4,11 +4,13 @@ import { getQuestionCount, gradeAnswers } from '../src/utils/grading';
 import { SCORE_DATA } from '../src/utils/scoreData';
 import { PAST_EXAM_DOCUMENTS } from '../src/utils/pastExamData';
 
+const pdfOrigin = process.env.VITE_PAST_EXAM_PDF_ORIGIN?.trim().replace(/\/$/, '');
+
 test.beforeEach(async ({ page }) => {
   // 기존 인증 초기화와 홈 배너를 포함한 모든 Supabase 요청을 모의 처리한다.
   await page.route('https://*.supabase.co/**', route => route.fulfill({ json: [] }));
   // 다운로드 UI는 PDF 모의 응답으로 처리하고 운영 Storage 파일 검증을 분리한다.
-  await page.route('**/storage/v1/object/public/past-exams/watermarked/v1/**', route => {
+  await page.route('**/watermarked/v1/**', route => {
     const url = new URL(route.request().url());
     const fileName = url.pathname.split('/').at(-1)!;
     return route.fulfill({
@@ -19,8 +21,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+function openUrl(fileName: string) {
+  return pdfOrigin ? `${pdfOrigin === 'same-origin' ? '' : pdfOrigin}/watermarked/v1/${fileName}`
+    : `https://jkxxtyaanyhmjbdtybkp.supabase.co/storage/v1/object/public/past-exams/watermarked/v1/${fileName}`;
+}
+
 function downloadUrl(fileName: string) {
-  return `https://jkxxtyaanyhmjbdtybkp.supabase.co/storage/v1/object/public/past-exams/watermarked/v1/${fileName}?download=${fileName}`;
+  return `${openUrl(fileName)}?download=${pdfOrigin ? '1' : fileName}`;
 }
 
 async function expectReviewHidden(page: Page) {
@@ -199,12 +206,15 @@ test('전개년·전과목·전문형 선택이 워터마크 PDF에 연결되고
     await page.getByLabel('시험 학년도').selectOption(document.year);
     await page.waitForURL(url => url.searchParams.get('year') === document.year);
     const subjectLink = page.getByRole('link', { name: document.subject === 'verbal' ? '언어이해' : '추리논증', exact: true });
+    // The URL can update before React renders links for the new year.
+    const yearQuery = new URLSearchParams({ year: document.year }).toString();
+    await expect(subjectLink).toHaveAttribute('href', new RegExp(`[?&]${yearQuery}(?:&|$)`));
     await subjectLink.click();
     // Wait for the selection render before another URL update; rapid clicks
     // must not test an old render's searchParams closure.
     await expect(subjectLink).toHaveAttribute('aria-current', 'page');
     if (document.examType !== 'single') await page.getByRole('link', { name: document.examType === 'odd' ? '홀수형' : '짝수형', exact: true }).click();
-    await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', document.url);
+    await expect(page.getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', openUrl(document.fileName));
     await expect(page.getByRole('link', { name: '다운로드', exact: true })).toHaveAttribute('href', downloadUrl(document.fileName));
   }
 });
@@ -274,7 +284,7 @@ test('09예비 짝수형도 모바일에서 워터마크 PDF로 다운로드한�
 
 test('홈에서 2027학년도 단일 문형 답안을 입력하고 과거 문형에서 전환한다', async ({ page }, testInfo) => {
   await page.goto('/');
-  await expect(page.getByLabel('시험 학년도')).toHaveValue('2027');
+  await expect(page.getByLabel('시험 학년도')).toHaveValue('2027', { timeout: 15_000 });
   await expect(page.getByText('단일 문형 (홀수형·짝수형 구분 없음)', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^(홀수형|짝수형)$/ })).toHaveCount(0);
   await expect(page.getByRole('spinbutton')).toHaveCount(70);
