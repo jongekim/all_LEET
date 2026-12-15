@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { analyticsId } from '../utils/analyticsId';
 import { usageAnalytics } from '../utils/usageAnalytics';
+import { SHOW_SOCIAL_FEATURES } from '../utils/socialFeatureVisibility';
 
 interface HomePageProps {
   user: User;
@@ -423,41 +424,45 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
               <div className="text-xs text-gray-500 mt-2">시험 기록 저장</div>
             </Link>
 
-            <Link
-              to="/community"
-              className="block w-full text-left border rounded-lg p-3 transition-colors no-underline"
-              style={{
-                minHeight: 112,
-                borderColor: '#e5e7eb',
-                borderTop: '2px solid #d946ef',
-                background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <MessagesSquare className="w-5 h-5 text-fuchsia-700" />
-                <div className="text-sm font-semibold text-gray-900">커뮤니티</div>
-              </div>
-              <div className="text-xs text-gray-500 mt-2">질문/정보 공유</div>
-            </Link>
+            {SHOW_SOCIAL_FEATURES && (
+              <>
+                <Link
+                  to="/community"
+                  className="block w-full text-left border rounded-lg p-3 transition-colors no-underline"
+                  style={{
+                    minHeight: 112,
+                    borderColor: '#e5e7eb',
+                    borderTop: '2px solid #d946ef',
+                    background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <MessagesSquare className="w-5 h-5 text-fuchsia-700" />
+                    <div className="text-sm font-semibold text-gray-900">커뮤니티</div>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-2">질문/정보 공유</div>
+                </Link>
 
-            <Link
-              to="/chat"
-              className="block w-full text-left border rounded-lg p-3 transition-colors no-underline"
-              style={{
-                minHeight: 112,
-                borderColor: '#e5e7eb',
-                borderTop: '2px solid #0ea5e9',
-                background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-5 h-5 text-cyan-700" />
-                <div className="text-sm font-semibold text-gray-900">채팅</div>
-              </div>
-              <div className="text-xs text-gray-500 mt-2">실시간 대화</div>
-            </Link>
+                <Link
+                  to="/chat"
+                  className="block w-full text-left border rounded-lg p-3 transition-colors no-underline"
+                  style={{
+                    minHeight: 112,
+                    borderColor: '#e5e7eb',
+                    borderTop: '2px solid #0ea5e9',
+                    background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <MessageCircle className="w-5 h-5 text-cyan-700" />
+                    <div className="text-sm font-semibold text-gray-900">채팅</div>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-2">실시간 대화</div>
+                </Link>
+              </>
+            )}
           </div>
         </section>
 

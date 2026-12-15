@@ -3,6 +3,7 @@ import { getCorrectAnswers } from '../src/utils/answerData';
 import { getQuestionCount, gradeAnswers } from '../src/utils/grading';
 import { SCORE_DATA } from '../src/utils/scoreData';
 import { PAST_EXAM_DOCUMENTS } from '../src/utils/pastExamData';
+import { SHOW_SOCIAL_FEATURES } from '../src/utils/socialFeatureVisibility';
 import { getPastExamHwpFile } from '../src/utils/pastExamHwpFiles';
 
 const pdfOrigin = process.env.VITE_PAST_EXAM_PDF_ORIGIN?.trim().replace(/\/$/, '');
@@ -147,7 +148,10 @@ for (const width of [320, 390, 1280]) {
     await page.goto('/past-exams?year=2026&subject=verbal&type=odd');
     const navigation = page.getByRole('navigation', { name: '주요 페이지 이동' });
     const links = navigation.getByRole('link');
-    await expect(links).toHaveText(['성적분석', '기출문제', '사설입력', '채점하기', '합격예측', '커뮤니티', '채팅']);
+    const labels = SHOW_SOCIAL_FEATURES
+      ? ['성적분석', '기출문제', '사설입력', '채점하기', '합격예측', '커뮤니티', '채팅']
+      : ['성적분석', '기출문제', '채점하기', '사설입력', '합격예측'];
+    await expect(links).toHaveText(labels);
     await expect(navigation.getByRole('link', { name: '기출문제', exact: true })).toHaveAttribute('aria-current', 'page');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const boxes = await links.evaluateAll(elements => elements.map(element => {
@@ -162,6 +166,9 @@ for (const width of [320, 390, 1280]) {
       expect(box.width).toBeGreaterThanOrEqual(44);
       if (index) expect(box.x).toBeGreaterThanOrEqual(boxes[index - 1].right - 0.1);
     }
+    const gradingBox = boxes[labels.indexOf('채점하기')];
+    const navCenter = (boxes[0].x + boxes[boxes.length - 1].right) / 2;
+    expect(Math.abs(gradingBox.x + gradingBox.width / 2 - navCenter)).toBeLessThan(1);
     await page.screenshot({ path: testInfo.outputPath('past-exams.png'), fullPage: true });
     await revealReview(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -171,7 +178,11 @@ for (const width of [320, 390, 1280]) {
     await page.screenshot({ path: testInfo.outputPath('score-conversion.png') });
     await navigation.getByRole('link', { name: '채점하기', exact: true }).click();
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('region', { name: '기능 바로가기' }).getByRole('link', { name: /기출문제/ })).toBeVisible();
+    const shortcuts = page.getByRole('region', { name: '기능 바로가기' });
+    await expect(shortcuts.getByRole('link', { name: /기출문제/ })).toBeVisible();
+    for (const path of ['/community', '/chat']) {
+      await expect(shortcuts.locator(`a[href="${path}"]`)).toHaveCount(SHOW_SOCIAL_FEATURES ? 1 : 0);
+    }
     // Keep the no-overflow requirement and report offending elements on failure.
     try {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

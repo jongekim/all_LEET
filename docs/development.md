@@ -58,6 +58,8 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 
 ## 화면 수준 검증 정책
 
+커뮤니티·채팅 메뉴를 다시 표시하려면 `src/utils/socialFeatureVisibility.ts`의 `SHOW_SOCIAL_FEATURES`를 `true`로 바꾸고 웹앱을 다시 빌드한다. `npm run test:e2e -- e2e/past-exams.spec.ts --grep '하단 메뉴 순서'`로 홈 바로가기와 하단 메뉴를 320px, 390px, 1280px에서 검사한다.
+
 기출 선택 링크·통계와 환산 기준 설명창·홈 답안 라벨 및 문의 링크는 `e2e/past-exams.spec.ts`, `e2e/question-statistics.spec.ts`에서 검증한다. `e2e-prerender/public-html.spec.ts`는 자바스크립트 없이 학년도 링크로 이동하는지 검사하고, `e2e/community-image-preview.spec.ts`는 모의 로그인에서 첨부별 대체 텍스트와 삭제 후 연결, 게시글·이미지 쓰기 요청이 없는지를 확인한다.
 
 로컬 앱도 현재 운영 Supabase 프로젝트에 연결되므로, 화면 수준 검증은 기본적으로 읽기 전용으로 수행한다.

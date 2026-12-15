@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { History, BookOpen, Brain, MessagesSquare, MessageCircle, Files, GraduationCap } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { SHOW_SOCIAL_FEATURES } from '../utils/socialFeatureVisibility';
 import '../styles/navigation.css';
 
 type NavItem = {
@@ -11,14 +12,19 @@ type NavItem = {
   icon: ComponentType<{ className?: string }>;
 };
 
+const MOCK_EXAM_ITEM: NavItem = { key: 'mock', label: '사설입력', path: '/mock-input', icon: BookOpen };
+
 const NAV_ITEMS: NavItem[] = [
   { key: 'history', label: '성적분석', path: '/history', icon: History },
   { key: 'past-exams', label: '기출문제', path: '/past-exams', icon: Files },
-  { key: 'mock', label: '사설입력', path: '/mock-input', icon: BookOpen },
+  ...(SHOW_SOCIAL_FEATURES ? [MOCK_EXAM_ITEM] : []),
   { key: 'grading', label: '채점하기', path: '/', center: true, icon: Brain },
+  ...(SHOW_SOCIAL_FEATURES ? [] : [MOCK_EXAM_ITEM]),
   { key: 'admission', label: '합격예측', path: '/admission', icon: GraduationCap },
-  { key: 'community', label: '커뮤니티', path: '/community', icon: MessagesSquare },
-  { key: 'chat', label: '채팅', path: '/chat', icon: MessageCircle },
+  ...(SHOW_SOCIAL_FEATURES ? [
+    { key: 'community', label: '커뮤니티', path: '/community', icon: MessagesSquare },
+    { key: 'chat', label: '채팅', path: '/chat', icon: MessageCircle },
+  ] : []),
 ];
 
 const isActivePath = (pathname: string, path: string) => {
