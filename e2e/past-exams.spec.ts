@@ -88,15 +88,15 @@ test('홈 바로가기, 시험 선택, 새로고침과 뒤로가기', async ({ p
   await expect(page.getByRole('link', { name: '다운로드', exact: true })).toHaveAttribute('href', downloadUrl('LEET-2009-preliminary-reasoning-even.pdf'));
 });
 
-test('잘못된 URL은 정상 선택으로 보정하고 합격예측은 기존 로그인 화면으로 연결한다', async ({ page }) => {
+test('잘못된 URL은 정상 선택으로 보정하고 합격예측은 비회원도 열 수 있다', async ({ page }) => {
   await page.goto('/past-exams?year=2099&subject=invalid&type=invalid');
   await expect(page).toHaveURL('/past-exams?year=2027&subject=verbal&type=odd');
   await page.getByLabel('시험 학년도').selectOption('2026');
   await revealReview(page);
   await expect(page.getByRole('heading', { name: '2026학년도 언어이해 홀수형 정답표' })).toBeVisible();
   await page.getByRole('navigation', { name: '주요 페이지 이동' }).getByRole('link', { name: '합격예측', exact: true }).click();
-  await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('button', { name: '로그인', exact: true })).toBeVisible();
+  await expect(page).toHaveURL('/admission');
+  await expect(page.getByRole('heading', { name: '로스쿨 지원 가능성 분석' })).toBeVisible();
 });
 
 test('맞은 개수별 환산표는 학년도·과목과 함께 바뀌고 누락 자료를 구분한다', async ({ page }) => {

@@ -292,22 +292,8 @@ export function AppContent() {
               />
             }
           />
-          <Route
-            path="/admission"
-            element={
-              <PrivateRoute>
-                <AdmissionPage />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/admission-result"
-            element={
-              <PrivateRoute>
-                <AdmissionResultPage />
-              </PrivateRoute>
-            }
-          />
+          <Route path="/admission" element={<AdmissionPage />} />
+          <Route path="/admission-result" element={<AdmissionResultPage />} />
 
           <Route
             path="/mock-input"

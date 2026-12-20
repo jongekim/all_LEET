@@ -336,7 +336,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
               <div className="flex-1">
                 <h3 className="text-lg font-bold mb-2">로그인 없이 채점 가능합니다</h3>
                 <p className="text-sm text-blue-100 mb-3">
-                  로그인하시면 <strong>채점 기록 저장</strong>, <strong>성적 변화 분석</strong>, <strong>로스쿨 지원 가능성 분석</strong> 기능을 이용하실 수 있습니다.
+                  로그인하시면 <strong>채점 기록 저장</strong>, <strong>성적 변화 분석</strong>, <strong>로스쿨 지원 가능성 분석 무제한 이용</strong>이 가능합니다.
                 </p>
               </div>
             </div>
@@ -353,7 +353,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
             }}
           >
             <Link
-              to={currentUser ? '/admission' : '/signup'}
+              to="/admission"
               className="block w-full text-left border rounded-lg p-3 transition-colors no-underline"
               style={{
                 minHeight: 112,

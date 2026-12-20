@@ -1,12 +1,14 @@
 import { PageBackButton } from '../components/PageBackButton';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { GraduationCap, Calculator, TrendingUp } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { GraduationCap, Calculator } from 'lucide-react';
 import { analyzeLawSchools } from '../utils/lawschool';
 import { usageAnalytics } from '../utils/usageAnalytics';
 import { analyticsId } from '../utils/analyticsId';
 import { useAuth } from '../contexts/AuthContext';
 import { persistAdmissionExecution } from '../utils/admissionPersistence';
+import { cacheAdmissionResult, type AdmissionResult } from '../utils/admissionResult';
+import { consumeGuestAdmission } from '../utils/guestAdmissionQuota';
 
 export function AdmissionPage() {
   const navigate = useNavigate();
@@ -15,6 +17,7 @@ export function AdmissionPage() {
   const [gpa, setGpa] = useState<string>('');
   const [leetError, setLeetError] = useState<string>('');
   const [gpaError, setGpaError] = useState<string>('');
+  const [guestStatus, setGuestStatus] = useState<'idle' | 'checking' | 'limited' | 'error'>('idle');
 
   const handleIntegerInputChange = (
     nextValue: string,
@@ -38,7 +41,7 @@ export function AdmissionPage() {
     setError('정수만 입력 가능합니다.');
   };
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     const leetNum = Number.parseInt(leet, 10);
     const gpaNum = Number.parseInt(gpa, 10);
 
@@ -62,21 +65,31 @@ export function AdmissionPage() {
       return;
     }
 
-    const analyses = analyzeLawSchools(leetNum, gpaNum);
+    if (!currentUser) {
+      setGuestStatus('checking');
+      try {
+        if (!(await consumeGuestAdmission())) {
+          setGuestStatus('limited');
+          return;
+        }
+      } catch (error) {
+        console.error('비회원 지원 분석 이용 횟수를 확인하지 못했습니다.', error);
+        setGuestStatus('error');
+        return;
+      }
+    }
+
+    const result: AdmissionResult = {
+      owner: currentUser?.id ?? null,
+      analyses: analyzeLawSchools(leetNum, gpaNum),
+      input: { leet: leetNum, gpa: gpaNum },
+    };
     const executionId = analyticsId();
     usageAnalytics().track('admission_completed', 'admission', { target_type: 'admission', target_id: executionId });
-    if (currentUser) void persistAdmissionExecution(currentUser.id, executionId, { leet: leetNum, gpa: gpaNum });
-    
-    // sessionStorage에 저장
-    sessionStorage.setItem('admissionAnalyses', JSON.stringify(analyses));
-    sessionStorage.setItem('admissionInput', JSON.stringify({ leet: leetNum, gpa: gpaNum }));
-    
-    navigate('/admission-result', { 
-      state: { 
-        analyses,
-        input: { leet: leetNum, gpa: gpaNum }
-      } 
-    });
+    if (currentUser) void persistAdmissionExecution(currentUser.id, executionId, result.input);
+
+    cacheAdmissionResult(result);
+    navigate('/admission-result', { state: result });
   };
 
   return (
@@ -162,11 +175,21 @@ export function AdmissionPage() {
           {/* 분석 버튼 */}
           <button
             onClick={handleAnalyze}
+            disabled={guestStatus === 'checking'}
             className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-4 px-6 rounded-lg transition-all flex items-center justify-center gap-2"
           >
             <Calculator className="w-5 h-5" />
             합격 가능성 분석하기
           </button>
+          {!currentUser && guestStatus === 'limited' && (
+            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-900">
+              <p role="alert">비회원은 하루 3회까지 분석할 수 있습니다. 회원가입 후 로그인하면 무제한으로 이용할 수 있습니다.</p>
+              <Link to="/signup" className="mt-2 inline-block font-semibold underline">회원가입</Link>
+            </div>
+          )}
+          {!currentUser && guestStatus === 'error' && (
+            <p role="alert" className="text-sm text-red-600">이용 횟수를 확인하지 못했습니다. 다시 시도해 주세요.</p>
+          )}
         </div>
 
         {/* 안내 사항 */}

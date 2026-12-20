@@ -214,7 +214,10 @@ test('사전 렌더링된 홈에서도 비로그인 채점과 로그인 진입�
   await expect(page).toHaveURL(/\/result$/);
   await expect(page.getByRole('heading', { name: /채점 결과/ }).first()).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.goto('/admission');
+  await page.getByRole('navigation', { name: '주요 페이지 이동' }).getByRole('link', { name: '합격예측', exact: true }).click();
+  await expect(page).toHaveURL(/\/admission$/);
+  await expect(page.getByRole('heading', { name: '로스쿨 지원 가능성 분석' })).toBeVisible();
+  await page.goto('/login');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: '로그인', exact: true })).toBeVisible();
   await page.getByPlaceholder('your').fill('readonly-e2e');

@@ -57,7 +57,7 @@ Vercel ── Vite build/ 정적 파일·등록된 앱 shell·404 제공
 
 v2 개발자 전용 `scripts/question-statistics-v2.ts`는 브라우저와 분리된 Supabase Management API로 읽기 전용 집계 파일 생성, 검증 파일의 원자적 전체 발행, 상태 확인, 롤백을 수행한다. 주기 작업·Edge Function·원본 이력 API 변경은 없다. v1 도구/DB는 구버전 호환을 위해 동결 보존한다. 생성 레지스트리·표시 투영·원본 보존·v2 DB/운영 순서는 [v2 구현](question-statistics-v2.md)을 따른다. 구조와 운영 절차는 [문항 통계 설계](question-statistics-design.md) 및 [수동 갱신](question-statistics.md)을 따른다.
 
-공개 라우트는 홈(`/`), 결과, 로그인/회원가입/비밀번호 재설정, 약관, 커뮤니티, 채팅이다. `PrivateRoute`가 적용된 라우트는 지원 분석(`/admission`, `/admission-result`)과 사설 모의고사 입력(`/mock-input`)이다. `/history`와 `/mock-history`는 라우트 가드 없이 렌더링되며, 이력 로딩 자체는 현재 사용자 유무에 따라 동작한다.
+공개 라우트는 홈(`/`), 결과, 로그인/회원가입/비밀번호 재설정, 약관, 커뮤니티, 채팅과 지원 분석(`/admission`, `/admission-result`)이다. 사설 모의고사 입력(`/mock-input`)에는 `PrivateRoute`를 적용한다. `/history`와 `/mock-history`는 라우트 가드 없이 렌더링되며, 이력 로딩 자체는 현재 사용자 유무에 따라 동작한다.
 
 공개 페이지의 사이트맵은 `scripts/generate-sitemap.ts`가 `src/public/sitemap.xml`에 생성한다. 기출문제 URL은 등록된 문제지 78개와 일대일로 대응한다. 검색 제목·설명·canonical은 `src/utils/pageSeo.ts`를 빌드와 브라우저가 공유한다. 홈의 검색 제목·설명은 LEET 채점, 문항별 정답률·선지별 응답 분포, 기출문제 PDF·정답표·환산표를 강조하며 기존 화면의 본문·레이아웃은 유지한다.
 
@@ -80,7 +80,7 @@ DB의 공개 발행 통계가 갱신되어도 이미 배포된 HTML은 자동 �
 - 페이지 파일은 화면 상태, Supabase 호출, 화면 렌더링을 함께 가진다.
 - 재사용 가능한 도메인 시각화는 `TrendChart`, `MockTrendChart`, `ResultPanel`처럼 컴포넌트로 분리되어 있다.
 - UI 상태는 `useState`, 파생값은 `useMemo`, 데이터 로딩·구독은 `useEffect`를 쓴다.
-- 라우트 간 일회성 데이터는 React Router의 navigation state를 사용한다. 지원 분석 결과는 새로고침 대비로 `sessionStorage`에도 저장한다.
+- 라우트 간 일회성 데이터는 React Router의 navigation state를 사용한다. 지원 분석 결과는 새로고침 대비로 `sessionStorage`에도 저장하며, 결과 소유자와 현재 세션이 일치할 때 표시한다. 비회원 횟수는 IndexedDB의 읽기·쓰기 트랜잭션으로 갱신해 같은 브라우저의 여러 탭에서 공유한다.
 - 스타일은 Tailwind 유틸리티 클래스 위주이며, 범용 UI는 Radix 기반 컴포넌트를 사용한다.
 
 ## 배포 및 PWA

@@ -23,6 +23,8 @@
 | 빌드 HTML·자바스크립트 없는 화면 검증 | `npm run test:prerender` |
 | 기출 선택 HTML 배포 라우팅 갱신 | `npm run prerender:routes` |
 | 전체 품질 게이트 | `npm run check` |
+
+지원 분석은 `npm run test:e2e -- e2e/admission.spec.ts`로 비회원 진입, 입력 오류, 하루 3회 한도, 새로고침·다른 탭 공유, 한국시간 자정 초기화 및 가입 안내를 검증한다. Supabase 요청은 모의 응답으로 처리한다.
 | 디데이 설정 SQL·RLS 격리 검사 | `npm run test:schedule` |
 | 서비스 버전 일치 검사 | `npm run version:verify` |
 | 기출문제 URL 사이트맵 갱신 | `npm run sitemap:generate` |

@@ -1,58 +1,29 @@
 import { PageHeader } from '../components/PageHeader';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LawSchoolAnalysis, getSchoolsByChance } from '../utils/lawschool';
 import { TrendingUp, AlertCircle, XCircle, MapPin } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ToeicInfoNotice } from '../components/ToeicInfoDialog';
 import { usageAnalytics } from '../utils/usageAnalytics';
+import { useAuth } from '../contexts/AuthContext';
+import { readAdmissionResult } from '../utils/admissionResult';
 
 export function AdmissionResultPage({ admin }: { admin?: { analyses: LawSchoolAnalysis[]; input: {leet: number; gpa: number}; onBack: () => void } } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [analyses, setAnalyses] = useState<LawSchoolAnalysis[] | null>(null);
-  const [input, setInput] = useState<{ leet: number; gpa: number } | null>(null);
+  const { currentUser } = useAuth();
+  const owner = currentUser?.id ?? null;
+  const result = useMemo(
+    () => admin ?? readAdmissionResult(location.state, owner),
+    [admin, location.state, owner],
+  );
 
   useEffect(() => {
-    if (admin) { setAnalyses(admin.analyses); setInput(admin.input); return; }
-    // state에서 먼저 가져오기 시도
-    const stateAnalyses = location.state?.analyses as LawSchoolAnalysis[] | undefined;
-    const stateInput = location.state?.input as { leet: number; gpa: number } | undefined;
+    if (!admin && result) usageAnalytics().track('admission_result_viewed', 'admission', {}, location.key);
+  }, [result, location.key, admin]);
 
-    if (stateAnalyses && stateInput) {
-      setAnalyses(stateAnalyses);
-      setInput(stateInput);
-    } else {
-      // state가 없으면 sessionStorage에서 가져오기
-      const storedAnalyses = sessionStorage.getItem('admissionAnalyses');
-      const storedInput = sessionStorage.getItem('admissionInput');
-
-      if (storedAnalyses && storedInput) {
-        try {
-          setAnalyses(JSON.parse(storedAnalyses));
-          setInput(JSON.parse(storedInput));
-        } catch (error) {
-          console.error('Failed to parse stored data:', error);
-          navigate('/admission');
-        }
-      } else {
-        navigate('/admission');
-      }
-    }
-  }, [location.state, navigate, admin]);
-
-  useEffect(() => {
-    if (!admin && analyses && input) usageAnalytics().track('admission_result_viewed', 'admission', {}, location.key);
-  }, [analyses, input, location.key, admin]);
-
-  if (!analyses || !input) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">분석 결과를 불러오는 중...</h2>
-        </div>
-      </div>
-    );
-  }
+  if (!result) return <Navigate to="/admission" replace />;
+  const { analyses, input } = result;
 
   const { moderate, reach, impossible } = getSchoolsByChance(analyses);
 
