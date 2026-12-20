@@ -1,0 +1,89 @@
+.home-year-select {
+  --year-select-icon-color: #526785;
+  position: relative;
+}
+
+.home-year-select select {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 7px 40px 7px 42px;
+  border: 1px solid #d9e1ec;
+  border-radius: var(--radius);
+  background: #f8fafc;
+  color: var(--color-gray-900);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.home-year-select select:enabled:hover {
+  border-color: #a7b8d0;
+  background: #f2f6fc;
+}
+
+.home-year-select select:focus-visible {
+  outline: 2px solid var(--color-blue-600);
+  outline-offset: 2px;
+}
+
+.home-year-select select:disabled {
+  cursor: default;
+}
+
+.home-year-select-calendar,
+.home-year-select::after {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+
+.home-year-select-calendar {
+  transform: translateY(-50%);
+  inset-inline-start: 16px;
+  inline-size: 16px;
+  block-size: 15px;
+  border: 1.5px solid var(--year-select-icon-color);
+  border-radius: 3px;
+}
+
+.home-year-select-calendar::before {
+  position: absolute;
+  inset: 3px 0 auto;
+  border-top: 1.5px solid var(--year-select-icon-color);
+  content: "";
+}
+
+.home-year-select-calendar::after {
+  position: absolute;
+  top: -3px;
+  left: 3px;
+  width: 7px;
+  height: 4px;
+  border-inline: 1.5px solid var(--year-select-icon-color);
+  content: "";
+}
+
+.home-year-select::after {
+  transform: translateY(-70%) rotate(45deg);
+  inset-inline-end: 18px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-right: 1.75px solid var(--year-select-icon-color);
+  border-bottom: 1.75px solid var(--year-select-icon-color);
+  content: "";
+}
+
+@media (forced-colors: active) {
+  .home-year-select select {
+    appearance: auto;
+    padding-inline: 12px;
+  }
+
+  .home-year-select-calendar,
+  .home-year-select::after {
+    display: none;
+  }
+}

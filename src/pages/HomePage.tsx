@@ -530,9 +530,14 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
         </section>
 
         <div className="bg-white rounded-lg shadow p-4 sm:p-6">
-          <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
+          <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
-              <YearSelector selectedYear={selectedYear} onYearChange={year => selectExam(year, draft.forms[year] ?? examType)} disabled={!draft.hydrated || isGrading} />
+              <YearSelector
+                variant="home"
+                selectedYear={selectedYear}
+                onYearChange={year => selectExam(year, draft.forms[year] ?? examType)}
+                disabled={!draft.hydrated || isGrading}
+              />
             </div>
             
             <div className="flex-1">
