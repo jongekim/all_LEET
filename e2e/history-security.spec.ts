@@ -60,6 +60,41 @@ test('사설 저장 실패는 입력 화면과 값을 유지한다', async ({ pa
   expect(writes).toEqual(['POST']);
 });
 
+test('비로그인 사설입력은 예시 분석을 열고 성적 입력 버튼은 로그인으로 연결한다', async ({ page }) => {
+  await isolateHistory(page, false);
+  const historyRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/functions/v1/make-server-cd835c22/')) {
+      historyRequests.push(request.method());
+    }
+  });
+
+  const expectExampleAnalysis = async () => {
+    await expect(page).toHaveURL(/\/mock-history$/);
+    await expect(page.getByText('예시 데이터로 미리보기 중', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '성적 추이' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '상세 기록' })).toBeVisible();
+    await expect(page.getByText('시대인재 1회', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '전체 삭제' })).toBeDisabled();
+  };
+
+  await page.goto('/');
+  await page.getByRole('navigation', { name: '주요 페이지 이동' }).getByRole('link', { name: '사설입력', exact: true }).click();
+  await expectExampleAnalysis();
+  await page.getByRole('button', { name: '+ 입력', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto('/');
+  await page.getByRole('link', { name: /사설 입력/ }).click();
+  await expectExampleAnalysis();
+  await page.getByRole('button', { name: '사설 성적 입력하기', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto('/mock-input');
+  await expectExampleAnalysis();
+  expect(historyRequests).toEqual([]);
+});
+
 test('비로그인 채점은 이력 API를 호출하지 않고 결과를 제공한다', async ({ page }) => {
   const writes = await isolateHistory(page, false);
   await page.goto('/');

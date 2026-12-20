@@ -407,7 +407,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
             </Link>
 
             <Link
-              to={currentUser ? '/mock-input' : '/signup'}
+              to="/mock-input"
               className="block w-full text-left border rounded-lg p-3 transition-colors no-underline"
               style={{
                 minHeight: 112,

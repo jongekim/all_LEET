@@ -64,9 +64,9 @@ export interface GradingResult {
 }
 
 // --- 인증 보호 라우트 ---
-function PrivateRoute({ children }: { children: React.ReactNode }) {
+function PrivateRoute({ children, fallback = <Navigate to="/login" /> }: { children: React.ReactNode; fallback?: React.ReactNode }) {
   const { currentUser } = useAuth();
-  return currentUser ? <>{children}</> : <Navigate to="/login" />;
+  return currentUser ? <>{children}</> : fallback;
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -298,7 +298,7 @@ export function AppContent() {
           <Route
             path="/mock-input"
             element={
-              <PrivateRoute>
+              <PrivateRoute fallback={<Navigate to="/mock-history" replace />}>
                 <MockExamInputPage existingRecords={mockHistory} onAddRecord={userHistory.addMock} />
               </PrivateRoute>
             }

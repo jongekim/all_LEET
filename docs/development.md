@@ -74,6 +74,8 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 
 `e2e/history-security.spec.ts`는 모든 Supabase 요청을 Playwright 모의 응답으로 처리한 뒤 저장 실패 흐름을 검사한다. 운영에 연결된 일반 로컬 앱에서는 같은 저장 버튼을 누르지 않는다. Edge 테스트는 네트워크·환경 변수 권한 없이 가짜 KV와 Auth 응답만 사용한다. 실제 서비스 연동과 운영 데이터 검증을 대체하지 않는다.
 
+같은 화면 테스트에서 비로그인 사설입력의 하단 메뉴·홈 바로가기·직접 진입, 예시 분석의 입력 버튼이 연결되는 로그인 화면, 개인 이력 API 미호출을 확인한다.
+
 ## 테스트·lint·타입 검사
 
 - lint: ESLint 10 flat config가 `src/`, `scripts/`, Vite/Vitest 설정 파일을 검사한다. Deno 전용 Edge Function 소스는 이 Node 기반 lint 범위에서 제외된다. 기존 코드의 `any`, 미사용 식별자, Hook 규칙 위반과 effect 내 동기 상태 갱신은 현재 경고로 보고하며, 별도 안정화 작업으로 오류 수준으로 올려야 한다.

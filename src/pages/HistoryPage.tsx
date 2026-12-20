@@ -42,6 +42,7 @@ export function HistoryPage({
 }: HistoryPageProps) {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const mockInputPath = currentUser ? '/mock-input' : '/login';
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -177,7 +178,7 @@ export function HistoryPage({
               </button>
               {!admin && tab === 'mock' && (
                 <button
-                  onClick={() => navigate('/mock-input')}
+                  onClick={() => navigate(mockInputPath)}
                   className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                 >
                   + 입력
@@ -452,7 +453,7 @@ export function HistoryPage({
                     </div>
                   </div>
                   <button
-                    onClick={() => navigate('/mock-input')}
+                    onClick={() => navigate(mockInputPath)}
                     className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors whitespace-nowrap"
                   >
                     사설 성적 입력하기

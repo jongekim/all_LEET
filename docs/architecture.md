@@ -57,7 +57,7 @@ Vercel ── Vite build/ 정적 파일·등록된 앱 shell·404 제공
 
 v2 개발자 전용 `scripts/question-statistics-v2.ts`는 브라우저와 분리된 Supabase Management API로 읽기 전용 집계 파일 생성, 검증 파일의 원자적 전체 발행, 상태 확인, 롤백을 수행한다. 주기 작업·Edge Function·원본 이력 API 변경은 없다. v1 도구/DB는 구버전 호환을 위해 동결 보존한다. 생성 레지스트리·표시 투영·원본 보존·v2 DB/운영 순서는 [v2 구현](question-statistics-v2.md)을 따른다. 구조와 운영 절차는 [문항 통계 설계](question-statistics-design.md) 및 [수동 갱신](question-statistics.md)을 따른다.
 
-공개 라우트는 홈(`/`), 결과, 로그인/회원가입/비밀번호 재설정, 약관, 커뮤니티, 채팅과 지원 분석(`/admission`, `/admission-result`)이다. 사설 모의고사 입력(`/mock-input`)에는 `PrivateRoute`를 적용한다. `/history`와 `/mock-history`는 라우트 가드 없이 렌더링되며, 이력 로딩 자체는 현재 사용자 유무에 따라 동작한다.
+공개 라우트는 홈(`/`), 결과, 로그인/회원가입/비밀번호 재설정, 약관, 커뮤니티, 채팅과 지원 분석(`/admission`, `/admission-result`)이다. `/mock-input`은 인증 초기화 후 로그인 사용자에게 사설 모의고사 입력 폼을 렌더링하고 비로그인 사용자를 `/mock-history`의 예시 분석으로 이동시킨다. `/history`와 `/mock-history`에서 개인 이력 조회는 로그인 사용자에게만 실행한다.
 
 공개 페이지의 사이트맵은 `scripts/generate-sitemap.ts`가 `src/public/sitemap.xml`에 생성한다. 기출문제 URL은 등록된 문제지 78개와 일대일로 대응한다. 검색 제목·설명·canonical은 `src/utils/pageSeo.ts`를 빌드와 브라우저가 공유한다. 홈의 검색 제목·설명은 LEET 채점, 문항별 정답률·선지별 응답 분포, 기출문제 PDF·정답표·환산표를 강조하며 기존 화면의 본문·레이아웃은 유지한다.
 
