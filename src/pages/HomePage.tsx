@@ -1,11 +1,11 @@
 import { startGradingTiming, startResultRenderTiming, visibleTimer } from '../utils/analyticsTiming';
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { YearSelector } from '../components/YearSelector';
 import { NoticeBanner } from '../components/NoticeBanner';
 import { MaintenanceNotice } from '../components/MaintenanceNotice';
 import { AnswerSheet } from '../components/AnswerSheet';
-import { isSingleFormYear } from '../utils/examType';
+import { getExamTypeLabel, isSingleFormYear } from '../utils/examType';
 import { getQuestionCount, gradeAnswers } from '../utils/grading';
 import { DdayText } from '../components/DdayText';
 import { Subject, Year, User, GradingResult, ExamType } from '../App';
@@ -14,6 +14,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { analyticsId } from '../utils/analyticsId';
 import { usageAnalytics } from '../utils/usageAnalytics';
+import { useGradingDraft } from '../hooks/useGradingDraft';
+import { examYearLabel, gradingSubjects, hasAnswers, parseGradingEntry, subjectLabels } from '../utils/gradingDraft';
 import { SHOW_SOCIAL_FEATURES } from '../utils/socialFeatureVisibility';
 
 interface HomePageProps {
@@ -22,57 +24,113 @@ interface HomePageProps {
   onAddToHistory: (result: GradingResult) => Promise<GradingResult | void>;
 }
 
+const countPosition = { marginInlineStart: 'auto', flexShrink: 0, fontVariantNumeric: 'tabular-nums' };
+
 export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
   const navigate = useNavigate();
-  const { currentUser, isAdmin, adminError } = useAuth();
-  const [selectedYear, setSelectedYear] = useState<Year>('2027');
-  const [examType, setExamType] = useState<ExamType>('odd');
-  const [verbalAnswers, setVerbalAnswers] = useState<Record<number, number>>({});
-  const [reasoningAnswers, setReasoningAnswers] = useState<Record<number, number>>({});
+  const location = useLocation();
+  const { currentUser, isAdmin, adminError, loading } = useAuth();
+  const draft = useGradingDraft(currentUser?.id ?? null, !loading);
+  const { year: selectedYear, examType } = draft.selected;
+  const { verbal: verbalAnswers, reasoning: reasoningAnswers } = draft.answers;
   const [isGrading, setIsGrading] = useState(false);
+  const grading = useRef(false);
+  const mounted = useRef(false);
   const [showContactModal, setShowContactModal] = useState(false);
   const [isSmallScreen, setIsSmallScreen] = useState(false);
-
+  const [arrival, setArrival] = useState<Subject | null>(null);
+  const [jumpToSubject, setJumpToSubject] = useState<Subject | null>(null);
+  const [emptyInput, setEmptyInput] = useState(false);
+  const sheets = useRef<Partial<Record<Subject, HTMLDivElement | null>>>({});
+  const handledEntry = useRef<string | null>(null);
   const verbalQuestionCount = getQuestionCount(selectedYear, 'verbal');
   const reasoningQuestionCount = getQuestionCount(selectedYear, 'reasoning');
-  
-  const handleYearChange = (year: Year) => {
+  const totals = { verbal: verbalQuestionCount, reasoning: reasoningQuestionCount };
+  const counts = { verbal: Object.keys(verbalAnswers).length, reasoning: Object.keys(reasoningAnswers).length };
+  const examLabel = `${examYearLabel(selectedYear)} ${getExamTypeLabel(selectedYear, examType)}`;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const focusSheet = (subject: Subject) => {
+    const heading = sheets.current[subject]?.querySelector('h2');
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  };
+
+  useEffect(() => {
+    const target = parseGradingEntry(location.state?.gradingEntry);
+    if (!draft.hydrated || !target || handledEntry.current === location.key) return;
+    handledEntry.current = location.key;
+    draft.select({ year: target.year, examType: target.examType });
+    setArrival(target.subject);
+    setJumpToSubject(target.subject);
+    navigate('.', { replace: true, state: null, preventScrollReset: true });
+  }, [draft, location.key, location.state, navigate]);
+
+  useEffect(() => {
+    if (!jumpToSubject) return;
+    focusSheet(jumpToSubject);
+    setJumpToSubject(null);
+  }, [jumpToSubject]);
+
+  const selectExam = (year: Year, type: ExamType) => {
+    const nextType = isSingleFormYear(year) ? 'odd' : type;
+    if (!draft.hydrated || grading.current || (selectedYear === year && examType === nextType)) return;
     usageAnalytics().resetInput();
-    setSelectedYear(year);
-    if (isSingleFormYear(year)) setExamType('odd');
-    setVerbalAnswers({});
-    setReasoningAnswers({});
+    setEmptyInput(false);
+    setArrival(null);
+    draft.select({ year, examType: nextType }, hasAnswers(draft.answers) ? 'move' : 'open');
   };
 
-  const handleExamTypeChange = (type: ExamType) => {
-    usageAnalytics().resetInput();
-    setExamType(type);
-    setVerbalAnswers({});
-    setReasoningAnswers({});
+  const updateAnswers = (subject: Subject, answers: Record<number, number>) => {
+    if (!draft.hydrated || grading.current) return;
+    if (Object.values(answers).some(answer => answer > 0)) {
+      usageAnalytics().input(selectedYear, isSingleFormYear(selectedYear) ? 'single' : examType, hasAnswers(draft.answers));
+    }
+    setEmptyInput(false);
+    draft.update(subject, answers);
   };
 
-  const handleVerbalAnswerChange = (questionNumber: number, answer: number) => {
-    usageAnalytics().input(selectedYear, isSingleFormYear(selectedYear) ? 'single' : examType, Object.keys(verbalAnswers).length + Object.keys(reasoningAnswers).length > 0);
-    setVerbalAnswers(prev => ({
-      ...prev,
-      [questionNumber]: answer
-    }));
+  const missingButton = (subject: Subject, inHeading = false) => {
+    const count = counts[subject];
+    const missing = totals[subject] - count;
+    const first = Array.from({ length: totals[subject] }, (_, i) => i + 1).find(n => !draft.answers[subject][n]);
+    const countStyle = 'rounded-full bg-white px-3 py-1 text-sm font-semibold text-gray-900';
+    if (!count || !missing || !first) {
+      return inHeading ? <span className={countStyle} style={countPosition}>{count ? `${count}/${totals[subject]} 입력` : `${totals[subject]}문항`}</span> : null;
+    }
+    return <button type="button" key={subject}
+      className={inHeading ? `${countStyle} underline underline-offset-2` : 'text-sm font-semibold text-blue-700 hover:underline'}
+      style={inHeading ? countPosition : undefined}
+      aria-label={`${subjectLabels[subject]} ${missing}문항 미입력, 첫 미입력 ${first}번으로 이동`}
+      disabled={isGrading}
+      onClick={() => {
+        const target = sheets.current[subject]?.querySelector<HTMLInputElement>(`[data-answer-number="${first}"]`);
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'center' });
+      }}
+    >{inHeading ? `${count}/${totals[subject]} 입력` : `${subjectLabels[subject]} ${missing}문항 미입력 ›`}</button>;
   };
 
-  const handleReasoningAnswerChange = (questionNumber: number, answer: number) => {
-    usageAnalytics().input(selectedYear, isSingleFormYear(selectedYear) ? 'single' : examType, Object.keys(verbalAnswers).length + Object.keys(reasoningAnswers).length > 0);
-    setReasoningAnswers(prev => ({
-      ...prev,
-      [questionNumber]: answer
-    }));
+  const arrivalNotice = (subject: Subject) => {
+    if (arrival !== subject) return null;
+    const other = subject === 'verbal' ? 'reasoning' : 'verbal';
+    return <p role="status" className="mb-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+      {examLabel} · {subjectLabels[subject]}
+      {counts[other] > 0 && <>. {subjectLabels[other]} {counts[other]}문항도 입력되어 함께 채점됩니다.{' '}
+        <button type="button" className="font-semibold underline" onClick={() => focusSheet(other)}>확인하기</button></>}
+    </p>;
   };
 
   const handleGrade = async () => {
-    if (isGrading) return;
+    if (grading.current || !draft.hydrated) return;
 
     const hasVerbalAnswers = Object.keys(verbalAnswers).length > 0;
     const hasReasoningAnswers = Object.keys(reasoningAnswers).length > 0;
-    if (!hasVerbalAnswers && !hasReasoningAnswers) { usageAnalytics().track('grading_validation_failed','grading',{error_code:'EMPTY_INPUT'}); alert('최소 한 과목의 답안을 입력해주세요.'); return; }
+    if (!hasVerbalAnswers && !hasReasoningAnswers) { usageAnalytics().track('grading_validation_failed','grading',{error_code:'EMPTY_INPUT'}); setEmptyInput(true); return; }
     const tracking = usageAnalytics();
     const telemetry = tracking.beginGrading(selectedYear, isSingleFormYear(selectedYear) ? 'single' : examType, hasVerbalAnswers && hasReasoningAnswers ? 'both' : hasVerbalAnswers ? 'verbal' : 'reasoning');
 
@@ -102,6 +160,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
     tracking.trackTiming(telemetry,'calculation',calculation.elapsed,calculation.visible);
     tracking.trackGrading('grading_completed', telemetry);
 
+    grading.current = true;
     setIsGrading(true);
     const saveErrors: string[] = [];
     const savedTimestamps: number[] = [];
@@ -124,19 +183,23 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
         } finally { const duration=saveTimer();if(currentUser)tracking.trackTiming(telemetry,'save',duration.elapsed,duration.visible,result.subject); }
       }
     } finally {
-      setIsGrading(false);
+      grading.current = false;
+      if (mounted.current) setIsGrading(false);
     }
 
+    if (!mounted.current) return;
     // 결과 페이지로 이동
     startResultRenderTiming(telemetry);
-    navigate('/result', { state: { results, saveErrors, telemetry, entry_source: 'new_grading', ownerId: currentUser?.id ?? null, savedTimestamps } });
+    navigate('/result', { state: { results, saveErrors, telemetry, entry_source: 'new_grading', ownerId: currentUser?.id ?? null, savedTimestamps, guestAttemptId: currentUser ? undefined : globalThis.crypto?.randomUUID?.() } });
+    draft.clear(true);
   };
 
   const handleReset = () => {
-    if (window.confirm('모든 답안을 초기화하시겠습니까?')) {
+    if (!draft.hydrated || grading.current || !hasAnswers(draft.answers)) return;
+    if (window.confirm(`${examLabel} 두 과목의 답안을 모두 지울까요?`)) {
       usageAnalytics().resetInput();
-      setVerbalAnswers({});
-      setReasoningAnswers({});
+      draft.clear(true);
+      setEmptyInput(false);
     }
   };
 
@@ -469,7 +532,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
         <div className="bg-white rounded-lg shadow p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
             <div className="flex-1">
-              <YearSelector selectedYear={selectedYear} onYearChange={handleYearChange} />
+              <YearSelector selectedYear={selectedYear} onYearChange={year => selectExam(year, draft.forms[year] ?? examType)} disabled={!draft.hydrated || isGrading} />
             </div>
             
             <div className="flex-1">
@@ -480,7 +543,9 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
                 <p className="text-sm text-gray-700 py-2">단일 문형 (홀수형·짝수형 구분 없음)</p>
               ) : <div className="flex gap-2">
                 <button
-                  onClick={() => handleExamTypeChange('odd')}
+                  aria-pressed={examType === 'odd'}
+                  disabled={!draft.hydrated || isGrading}
+                  onClick={() => selectExam(selectedYear, 'odd')}
                   className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
                     examType === 'odd'
                       ? 'bg-blue-600 text-white shadow-md'
@@ -490,7 +555,9 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
                   홀수형
                 </button>
                 <button
-                  onClick={() => handleExamTypeChange('even')}
+                  aria-pressed={examType === 'even'}
+                  disabled={!draft.hydrated || isGrading}
+                  onClick={() => selectExam(selectedYear, 'even')}
                   className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
                     examType === 'even'
                       ? 'bg-blue-600 text-white shadow-md'
@@ -510,35 +577,45 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
           </p>
         </div>
 
+        {draft.restored && hasAnswers(draft.answers) && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+          {examLabel} 답안을 불러왔어요. {gradingSubjects.filter(subject => counts[subject]).map(subject =>
+            `${subjectLabels[subject]} ${counts[subject]}문항`).join(' · ')}
+        </p>}
+        {draft.storageUnavailable && hasAnswers(draft.answers) && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          이 탭을 새로고침하면 입력한 답안이 사라질 수 있어요.
+        </p>}
+
         {/* 언어이해 */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow overflow-hidden" ref={element => { sheets.current.verbal = element; }}>
           <div className="bg-blue-600 px-4 sm:px-6 py-3 flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-white" />
-            <h2 className="text-lg font-bold text-white">언어이해</h2>
-            <span className="text-sm text-blue-100">({verbalQuestionCount}문항)</span>
+            <h2 tabIndex={-1} className="text-lg font-bold text-white scroll-mt-4">언어이해</h2>
+            {missingButton('verbal', true)}
           </div>
           <div className="p-4 sm:p-6">
-            <AnswerSheet subjectLabel="언어이해"
+            {arrivalNotice('verbal')}
+            <AnswerSheet key={selectedYear + examType} disabled={!draft.hydrated || isGrading} subjectLabel="언어이해"
               questionCount={verbalQuestionCount}
               userAnswers={verbalAnswers}
-              onAnswerChange={handleVerbalAnswerChange}
+              onAnswersChange={patch => updateAnswers('verbal', patch)}
               result={null}
             />
           </div>
         </div>
 
         {/* 추리논증 */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow overflow-hidden" ref={element => { sheets.current.reasoning = element; }}>
           <div className="bg-purple-600 px-4 sm:px-6 py-3 flex items-center gap-2">
             <Brain className="w-5 h-5 text-white" />
-            <h2 className="text-lg font-bold text-white">추리논증</h2>
-            <span className="text-sm text-purple-100">({reasoningQuestionCount}문항)</span>
+            <h2 tabIndex={-1} className="text-lg font-bold text-white scroll-mt-4">추리논증</h2>
+            {missingButton('reasoning', true)}
           </div>
           <div className="p-4 sm:p-6">
-            <AnswerSheet subjectLabel="추리논증"
+            {arrivalNotice('reasoning')}
+            <AnswerSheet key={selectedYear + examType} disabled={!draft.hydrated || isGrading} subjectLabel="추리논증"
               questionCount={reasoningQuestionCount}
               userAnswers={reasoningAnswers}
-              onAnswerChange={handleReasoningAnswerChange}
+              onAnswersChange={patch => updateAnswers('reasoning', patch)}
               result={null}
             />
           </div>
@@ -546,10 +623,15 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
 
         {/* 채점 버튼 */}
         <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+          <div className="flex flex-col items-start gap-2 empty:hidden [&:not(:empty)]:mb-3">
+            {gradingSubjects.map(subject => missingButton(subject))}
+            {arrival && counts.verbal > 0 && counts.reasoning > 0 && <p className="text-sm text-gray-600">언어이해와 추리논증을 함께 채점합니다.</p>}
+            {emptyInput && <p role="alert" className="text-sm text-red-700">최소 한 과목의 답안을 입력해주세요.</p>}
+          </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={handleGrade}
-              disabled={isGrading}
+              disabled={!draft.hydrated || isGrading}
               className={`flex-1 bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors ${
                 isGrading ? 'opacity-60 cursor-not-allowed' : 'hover:bg-blue-700'
               }`}
@@ -558,6 +640,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
             </button>
             <button
               onClick={handleReset}
+              disabled={!draft.hydrated || isGrading}
               className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition-colors"
             >
               전체 초기화

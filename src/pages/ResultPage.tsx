@@ -16,6 +16,7 @@ import { useAuth, supabase } from '../contexts/AuthContext';
 import { Textarea } from '../components/ui/textarea';
 import { Button } from '../components/ui/button';
 import { usageAnalytics } from '../utils/usageAnalytics';
+import { beginGuestTransfer } from '../utils/guestGrading';
 import type { GradingContext } from '../utils/analyticsClient';
 
 interface ResultWithAnswers extends GradingResult {
@@ -109,10 +110,18 @@ export interface AdminResultView {
   onBack: () => void;
 }
 type UpdateAnswers = (expected: GradingResult, answers: Record<number, number>) => Promise<GradingResult>;
-export function ResultPage({ admin, onUpdateAnswers }: { admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers } = {}) {
+type GuestResultHandoff = {
+  results: GradingResult[];
+  panel: React.ReactNode;
+  locked: boolean;
+  saving: boolean;
+  onEdit: (results: GradingResult[]) => void;
+};
+
+export function ResultPage({ admin, onUpdateAnswers, handoff }: { admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; handoff?: GuestResultHandoff } = {}) {
   const location = useLocation();
   const { currentUser } = useAuth();
-  const results = admin?.results ?? location.state?.results ?? (location.state?.result ? [location.state.result] : undefined);
+  const results = admin?.results ?? handoff?.results ?? location.state?.results ?? (location.state?.result ? [location.state.result] : undefined);
   const wrongOwner = !admin && location.state?.ownerId && location.state.ownerId !== currentUser?.id;
   if (!results?.length || wrongOwner) return <div className="min-h-screen bg-gray-50">
     <PageHeader title="채점 결과" />
@@ -122,11 +131,11 @@ export function ResultPage({ admin, onUpdateAnswers }: { admin?: AdminResultView
   </div>;
   return <ResultTelemetryProvider source={location.state?.entry_source || 'new_grading'} enabled={!admin}><ResultRateVisibilityProvider>
     <ResultPageContent key={`${currentUser?.id ?? 'guest'}:${results.map((r: GradingResult) => `${r.subject}:${r.timestamp}`).join(',')}`}
-      initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} />
+      initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} handoff={handoff} />
   </ResultRateVisibilityProvider></ResultTelemetryProvider>;
 }
-function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
-  admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; initialResults: GradingResult[];
+function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: {
+  admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; initialResults: GradingResult[]; handoff?: GuestResultHandoff;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -137,7 +146,8 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
 
   // 이전 버전과의 호환성을 위해 단일 결과도 처리
   const [localResults, setLocalResults] = useState(initialResults);
-  const finalResults = admin?.results ?? localResults;
+  const finalResults = admin?.results ?? handoff?.results ?? localResults;
+  const [transferError, setTransferError] = useState('');
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [dirty, setDirty] = useState(false);
   const savingAnswers = useRef(false);
@@ -165,7 +175,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const persisted = !!currentUser && location.state?.ownerId === currentUser.id;
   const leave = (action: () => void) => {
-    if (savingAnswers.current) return;
+    if (savingAnswers.current || handoff?.saving) return;
     if (!dirty || window.confirm('저장하지 않은 변경사항을 버리고 이동할까요?')) action();
   };
   const updateAnswers: UpdateAnswers = async (expected, answers) => {
@@ -175,7 +185,8 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
       if (alive.current) {
         const next = finalResults.map(result => result.subject === saved.subject && result.timestamp === saved.timestamp ? saved : result);
         setLocalResults(next);
-        navigate('/result', { replace: true, state: { ...location.state, results: next, result: undefined } });
+        if (handoff) handoff.onEdit(next);
+        else navigate('/result', { replace: true, state: { ...location.state, results: next, result: undefined } });
       }
       return saved;
     } finally { savingAnswers.current = false; }
@@ -276,7 +287,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
     setNotesError(null);
 
     // 결과 페이지에서는 해당 회차 메모만 1회 조회 (히스토리 페이지에서는 조회하지 않음)
-    if (currentUser) {
+    if (currentUser && !handoff) {
       void ensureNotesLoaded();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -496,9 +507,9 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
             <div className="mt-6 bg-white rounded-lg shadow p-4 sm:p-6" data-result-answers={result.subject}
               ref={element => { answerCards.current[result.subject] = element; }}>
               <EditableAnswers result={result} notes={notesBySubject[result.subject]}
-                onOpenNote={(q) => openNoteModal(result.subject, q)}
+                onOpenNote={handoff ? undefined : q => openNoteModal(result.subject, q)}
                 editing={editingSubject === result.subject} anotherEditing={editingSubject !== null && editingSubject !== result.subject}
-                canEdit={!admin && !!result.userAnswers && location.state?.entry_source !== 'example' &&
+                canEdit={!admin && !handoff?.locked && !!result.userAnswers && location.state?.entry_source !== 'example' &&
                   (!location.state?.ownerId || (persisted && !!onUpdateAnswers &&
                     (location.state?.entry_source === 'history' || location.state?.savedTimestamps?.includes(result.timestamp))))}
                 persisted={persisted} onStart={() => setEditingSubject(result.subject)}
@@ -509,14 +520,34 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults }: {
         <div className="field-analysis-live" role="status">{questionAnnouncement}</div>
 
         {/* 메모 한번에 보기 */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        {!handoff && <div className="flex flex-col sm:flex-row gap-3">
           <button
             ref={observeNote} onClick={openAllNotesModal}
             className="flex-1 bg-white hover:bg-gray-50 text-gray-900 font-semibold py-3 px-6 rounded-lg transition-colors border border-gray-200"
           >
             메모 한번에 보기{currentUser ? ` (${allNotesCount})` : ''}
           </button>
-        </div>
+        </div>}
+
+        {handoff && <fieldset className="m-0 min-w-0 border-0 p-0" disabled={editingSubject !== null}>{handoff.panel}</fieldset>}
+        {!handoff && !admin && !currentUser && location.state?.entry_source === 'new_grading' && location.state?.guestAttemptId && (
+          <section aria-label="채점 결과 저장" className="space-y-3 rounded-lg bg-white p-4 shadow sm:p-6">
+            <h2 className="text-lg font-bold text-gray-900">이 결과를 내 기록에 저장</h2>
+            <p className="text-sm text-gray-600">로그인 후 이 화면에서 저장을 이어갈 수 있어요.</p>
+            <Button onClick={() => leave(() => {
+              if (beginGuestTransfer(location.state.guestAttemptId, finalResults)) {
+                navigate('/login', { replace: true, state: { guestGrading: true } });
+              } else setTransferError('이 탭에서 결과를 보관할 수 없어요. 현재 화면에서 답안을 확인해주세요.');
+            })}>로그인하고 이 결과 저장하기</Button>
+            {transferError && <p role="alert" className="text-sm text-red-700">{transferError}</p>}
+          </section>
+        )}
+        {persisted && location.state?.guestSaved && (
+          <section className="space-y-3 rounded-lg bg-white p-4 shadow sm:p-6">
+            <p role="status" className="text-sm text-green-800">채점 결과를 저장했어요.</p>
+            <Button variant="outline" onClick={() => leave(() => navigate('/history'))}>기록 보기</Button>
+          </section>
+        )}
 
         {/* 액션 버튼 */}
         <div className="flex flex-col sm:flex-row gap-3">

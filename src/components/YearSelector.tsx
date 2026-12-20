@@ -8,10 +8,11 @@ const YEARS = [
 interface YearSelectorProps {
   selectedYear: Year;
   onYearChange: (year: Year) => void;
+  disabled?: boolean;
   years?: readonly Year[];
 }
 
-export function YearSelector({ selectedYear, onYearChange, years = YEARS }: YearSelectorProps) {
+export function YearSelector({ selectedYear, onYearChange, disabled, years = YEARS }: YearSelectorProps) {
   return (
     <div>
       <label htmlFor="exam-year" className="block text-sm font-semibold text-gray-700 mb-2">
@@ -19,6 +20,7 @@ export function YearSelector({ selectedYear, onYearChange, years = YEARS }: Year
       </label>
       <select
         id="exam-year"
+        disabled={disabled}
         value={selectedYear}
         onChange={(e) => onYearChange(e.target.value)}
         className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-900"

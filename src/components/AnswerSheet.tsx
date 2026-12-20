@@ -6,16 +6,19 @@ interface AnswerSheetProps {
   subjectLabel: string;
   questionCount: number;
   userAnswers: Record<number, number>;
-  onAnswerChange: (questionNumber: number, answer: number) => void;
+  onAnswersChange: (answers: Record<number, number>) => void;
+  disabled?: boolean;
   result: GradingResult | null;
   correctAnswers?: Record<number, number>;
 }
 
-export function AnswerSheet({ subjectLabel, questionCount, userAnswers, onAnswerChange, result, correctAnswers }: AnswerSheetProps) {
+export function AnswerSheet({ subjectLabel, questionCount, userAnswers, onAnswersChange, result, correctAnswers, disabled }: AnswerSheetProps) {
   const inputId = useId();
   const questions = Array.from({ length: questionCount }, (_, i) => i + 1);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [revealedAnswers, setRevealedAnswers] = useState<Set<number>>(new Set());
+
+  const [inputError, setInputError] = useState('');
 
   useEffect(() => {
     inputRefs.current = inputRefs.current.slice(0, questionCount);
@@ -26,29 +29,52 @@ export function AnswerSheet({ subjectLabel, questionCount, userAnswers, onAnswer
     setRevealedAnswers(new Set());
   }, [result]);
 
-  const handleInputChange = (questionNum: number, value: string) => {
-    const numValue = parseInt(value);
-    if (value === '') {
-      // 빈 값이면 답안 삭제
-      onAnswerChange(questionNum, 0);
-    } else if (numValue >= 1 && numValue <= 5) {
-      onAnswerChange(questionNum, numValue);
-      // 자동으로 다음 입력 필드로 포커스 이동
-      if (questionNum < questionCount) {
-        const nextInput = inputRefs.current[questionNum];
-        if (nextInput) {
-          nextInput.focus();
-        }
-      }
+  function focusNext(number: number) {
+    const target = inputRefs.current[number - 1];
+    target?.focus();
+    target?.select();
+  }
+
+  function handleInputChange(number: number, input: HTMLInputElement) {
+    if (input.validity.badInput || (input.value && !/^[1-5]$/.test(input.value))) {
+      setInputError('1부터 5까지 숫자를 입력해주세요.');
+      return;
     }
-  };
+    setInputError('');
+    onAnswersChange({ [number]: Number(input.value) });
+    if (input.value) focusNext(number + 1);
+  }
+
+  function handlePaste(number: number, event: React.ClipboardEvent<HTMLInputElement>) {
+    if (result || disabled) return;
+    event.preventDefault();
+    const digits = event.clipboardData.getData('text').replace(/\s/g, '');
+    if (!/^[1-5]+$/.test(digits)) {
+      setInputError('1부터 5까지 숫자만 붙여넣을 수 있어요.');
+      return;
+    }
+    if (number + digits.length - 1 > questionCount) {
+      setInputError('남은 문항 수를 넘겼어요. 붙여넣을 답안을 확인해주세요.');
+      return;
+    }
+    const entries = [...digits].map((digit, index) => [number + index, Number(digit)] as const);
+    const collision = digits.length > 1 && entries.find(([question, answer]) => userAnswers[question] && userAnswers[question] !== answer);
+    if (collision) {
+      setInputError(`${collision[0]}번에 이미 답이 있어요. 확인 후 다시 붙여넣어 주세요.`);
+      return;
+    }
+    setInputError('');
+    onAnswersChange(Object.fromEntries(entries));
+    focusNext(number + digits.length);
+  }
 
   const handleKeyDown = (questionNum: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     // 백스페이스 키를 누르고 현재 입력이 비어있으면 이전 입력으로 이동
-    if (e.key === 'Backspace' && !userAnswers[questionNum]) {
+    if (!result && e.key === 'Backspace' && !userAnswers[questionNum]) {
       if (questionNum > 1) {
         const prevInput = inputRefs.current[questionNum - 2];
         if (prevInput) {
+          e.preventDefault();
           prevInput.focus();
         }
       }
@@ -115,6 +141,7 @@ export function AnswerSheet({ subjectLabel, questionCount, userAnswers, onAnswer
           </div>
         )}
       </div>
+      {inputError && <p role="alert" className="mb-3 text-sm text-red-700">{inputError}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
         {questions.map((questionNum) => {
           const correct = isCorrect(questionNum);
@@ -136,10 +163,14 @@ export function AnswerSheet({ subjectLabel, questionCount, userAnswers, onAnswer
                     inputRefs.current[questionNum - 1] = el;
                   }}
                   type="number"
+                  inputMode="numeric"
+                  data-answer-number={questionNum}
+                  disabled={disabled}
                   min="1"
                   max="5"
                   value={userAnswers[questionNum] || ''}
-                  onChange={(e) => handleInputChange(questionNum, e.target.value)}
+                  onChange={(e) => handleInputChange(questionNum, e.currentTarget)}
+                  onPaste={(e) => handlePaste(questionNum, e)}
                   onKeyDown={(e) => handleKeyDown(questionNum, e)}
                   onClick={() => handleCellClick(questionNum)}
                   className={getInputClassName(questionNum)}

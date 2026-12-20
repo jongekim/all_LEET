@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, Calendar, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { DdayText } from '../components/DdayText';
+import { guestAuthDestination, guestResultPath, isGuestAuthReturn } from '../utils/guestGrading';
 import { supabase } from '../contexts/AuthContext';
 
 export function LoginPage() {
@@ -15,6 +16,8 @@ export function LoginPage() {
   const [resendSuccess, setResendSuccess] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const guestGrading = isGuestAuthReturn(location.state) || guestAuthDestination() === guestResultPath;
   
   const emailDomains = [
     '@naver.com',
@@ -50,7 +53,7 @@ export function LoginPage() {
       setResendSuccess(false);
       setLoading(true);
       await login(fullEmail, password);
-      navigate('/');
+      navigate(guestGrading ? guestResultPath : '/', { replace: guestGrading });
     } catch (err: any) {
       console.error(err);
       if (err.message?.includes('이메일 인증')) {
@@ -193,7 +196,7 @@ export function LoginPage() {
             <p className="text-sm text-gray-600">
               계정이 없으신가요?{' '}
               <button
-                onClick={() => navigate('/signup')}
+                onClick={() => navigate('/signup', { state: guestGrading ? { guestGrading: true } : undefined })}
                 className="text-blue-600 hover:text-blue-700 font-semibold"
               >
                 회원가입
@@ -208,6 +211,8 @@ export function LoginPage() {
               </button>
             </p>
           </div>
+
+          {guestGrading && <Link to={guestResultPath} replace className="mt-4 inline-block text-sm font-semibold text-blue-700 hover:underline">채점 결과로 돌아가기</Link>}
 
           <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-xs text-blue-800 font-semibold mb-1">💡 개인 정보는 안전하게 보관됩니다!</p>

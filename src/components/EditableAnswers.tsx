@@ -16,7 +16,7 @@ const label = (answer?: number) => answer ? ['', '①', '②', '③', '④', '�
 export function EditableAnswers({ result, notes, onOpenNote, editing, anotherEditing, canEdit, persisted, onStart, onFinish, onApply, onDirtyChange }: {
   result: GradingResult;
   notes: Record<number, string>;
-  onOpenNote: (question: number) => void;
+  onOpenNote?: (question: number) => void;
   editing: boolean;
   anotherEditing: boolean;
   canEdit: boolean;

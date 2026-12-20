@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, Calendar, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { DdayText } from '../components/DdayText';
+import { guestAuthDestination, guestResultPath, isGuestAuthReturn } from '../utils/guestGrading';
 import { kstDate } from '../utils/examScheduleModel';
 
 export function SignupPage() {
@@ -20,6 +21,9 @@ export function SignupPage() {
   const [success, setSuccess] = useState(false);
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const guestGrading = isGuestAuthReturn(location.state) || guestAuthDestination() === guestResultPath;
+  const openLogin = () => navigate('/login', { state: guestGrading ? { guestGrading: true } : undefined });
   
   const emailDomains = [
     '@naver.com',
@@ -170,6 +174,7 @@ export function SignupPage() {
                   회원가입이 완료되었습니다!<br />
                   {displayEmail}로 인증 메일을 발송했습니다.<br />
                   이메일에서 인증 링크를 클릭하시면 로그인할 수 있습니다.
+                  {guestGrading && <><br />인증을 마치면 이 탭으로 돌아와 로그인해주세요.</>}
                 </p>
               </div>
 
@@ -184,11 +189,12 @@ export function SignupPage() {
             </div>
 
             <button
-              onClick={() => navigate('/login')}
+              onClick={openLogin}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
             >
               로그인 페이지로 이동
             </button>
+            {guestGrading && <Link to={guestResultPath} replace className="mt-4 inline-block text-sm font-semibold text-blue-700 hover:underline">채점 결과로 돌아가기</Link>}
           </div>
         </div>
       </div>
@@ -421,11 +427,12 @@ export function SignupPage() {
             <p className="text-sm text-gray-600">
               이미 계정이 있으신가요?{' '}
               <button
-                onClick={() => navigate('/login')}
+                onClick={openLogin}
                 className="text-blue-600 hover:text-blue-700 font-semibold"
               >
                 로그인
               </button>
+              {guestGrading && <Link to={guestResultPath} replace className="mt-3 inline-block text-sm font-semibold text-blue-700 hover:underline">채점 결과로 돌아가기</Link>}
             </p>
           </div>
 

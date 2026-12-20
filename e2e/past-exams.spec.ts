@@ -329,9 +329,10 @@ test('홈에서 2027학년도 단일 문형 답안을 입력하고 과거 문형
   await expect(page.getByRole('main').getByRole('button', { name: '채점하기', exact: true })).toBeEnabled();
   await page.getByLabel('시험 학년도').selectOption('2026');
   await page.getByRole('button', { name: '짝수형', exact: true }).click();
-  await page.getByRole('spinbutton').first().fill('4');
+  await expect(firstAnswer).toHaveValue('5');
+  await firstAnswer.fill('4');
   await page.getByLabel('시험 학년도').selectOption('2027');
-  await expect(page.getByRole('spinbutton').first()).toBeEmpty();
+  await expect(firstAnswer).toHaveValue('4');
   await expect(page.getByRole('button', { name: /^(홀수형|짝수형)$/ })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('grading-2027.png'), fullPage: true });
   await page.getByRole('button', { name: '문의하기', exact: true }).click();

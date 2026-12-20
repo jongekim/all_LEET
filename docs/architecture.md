@@ -77,6 +77,8 @@ DB의 공개 발행 통계가 갱신되어도 이미 배포된 HTML은 자동 �
 
 ## 프론트엔드 패턴
 
+채점 입력의 탭 단위 보관과 선택 변경에 따른 입력본 이동은 `useGradingDraft`가 담당한다. 홈 선택 변경 시 `limitAnswersToExam`이 새 시험의 문항 범위에 맞게 현재 입력본을 걸러낸다. 기출문제가 홈에 전달하는 라우터 상태에는 학년도·과목·문형만 담는다. 비회원 결과 보관과 로그인 복귀는 `guestGrading` 및 `GuestGradingResultPage`가 관리한다. 저장은 `useUserHistory`의 기존 소유자 이력 API를 사용하고, 같은 출처의 탭 잠금과 읽기 확인으로 이중 전송을 막는다.
+
 - 페이지 파일은 화면 상태, Supabase 호출, 화면 렌더링을 함께 가진다.
 - 재사용 가능한 도메인 시각화는 `TrendChart`, `MockTrendChart`, `ResultPanel`처럼 컴포넌트로 분리되어 있다.
 - UI 상태는 `useState`, 파생값은 `useMemo`, 데이터 로딩·구독은 `useEffect`를 쓴다.

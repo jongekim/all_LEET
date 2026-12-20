@@ -15,6 +15,8 @@ import { PushConsent } from './components/PushConsent';
 import { PastExamsPage } from './pages/PastExamsPage';
 import { PastExamDataGuidePage } from './pages/PastExamDataGuidePage';
 import { ChatPage } from './pages/ChatPage';
+import { GuestGradingResultPage } from './pages/GuestGradingResultPage';
+import { clearGuestTransfer, guestAuthDestination, guestResultPath, isGuestAuthReturn, readGuestTransfer } from './utils/guestGrading';
 import { ResultPage } from './pages/ResultPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { AdmissionPage } from './pages/AdmissionPage';
@@ -88,7 +90,13 @@ export function AppContent() {
     finishPublicHtml();
     // 커뮤니티 최초 진입은 최신 조회가 완료된 자식에서 처리한다.
   }, [location.pathname]);
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, loading: authLoading } = useAuth();
+  const ownerId = currentUser?.id ?? null;
+  useEffect(() => {
+    if (authLoading) return;
+    const transfer = readGuestTransfer();
+    if (transfer?.ownerId && transfer.ownerId !== ownerId) clearGuestTransfer();
+  }, [authLoading, ownerId]);
   const userHistory = useUserHistory(currentUser?.id ?? null);
   const { history, mockHistory } = userHistory;
   // ----------------------------------------------------------------
@@ -226,6 +234,7 @@ export function AppContent() {
   // 이력 인증·조회·변경은 사용자별 hook에서 관리한다.
   // ----------------------------------------------------------------
   const handleLogout = async () => { await logout(); };
+  const afterAuth = isGuestAuthReturn(location.state) ? guestResultPath : guestAuthDestination();
 
   const user: User = currentUser ? { email: currentUser.email || '' } : { email: '' };
 
@@ -238,8 +247,8 @@ export function AppContent() {
         {!location.pathname.startsWith('/admin') && <PushConsent />}
         <Routes>
           {/* 인증 불필요 페이지 */}
-          <Route path="/login" element={currentUser ? <Navigate to="/" /> : <LoginPage />} />
-          <Route path="/signup" element={currentUser ? <Navigate to="/" /> : <SignupPage />} />
+          <Route path="/login" element={currentUser ? <Navigate to={afterAuth} replace /> : <LoginPage />} />
+          <Route path="/signup" element={currentUser ? <Navigate to={afterAuth} replace /> : <SignupPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -261,7 +270,7 @@ export function AppContent() {
           {/* 메인 페이지 (로그인 상태에 따라 다르게 보일 수 있음) */}
           <Route
             path="/"
-            element={<HomePage user={user} onLogout={handleLogout} onAddToHistory={userHistory.addOfficial} />}
+            element={<HomePage key={ownerId ?? 'guest'} user={user} onLogout={handleLogout} onAddToHistory={userHistory.addOfficial} />}
           />
 
           <Route path="/community" element={<CommunityPage />} />
@@ -272,7 +281,9 @@ export function AppContent() {
           <Route path="/chat" element={<ChatPage />} />
           <Route
             path="/result"
-            element={<ResultPage onUpdateAnswers={userHistory.updateOfficial} />}
+            element={new URLSearchParams(location.search).get('save') === 'guest'
+              ? <GuestGradingResultPage saveGuest={userHistory.saveGuestOfficial} onUpdateAnswers={userHistory.updateOfficial} />
+              : <ResultPage onUpdateAnswers={userHistory.updateOfficial} />}
           />
 
           {/* 인증 필요 페이지 (PrivateRoute) */}

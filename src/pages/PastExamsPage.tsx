@@ -11,6 +11,7 @@ import { ScoreConversionTable } from '../components/ScoreConversionTable';
 import { PastExamReview } from '../components/PastExamReview';
 import { ANSWER_DATA, getCorrectAnswers } from '../utils/answerData';
 import { SCORE_DATA } from '../utils/scoreData';
+import { subjectLabels } from '../utils/gradingDraft';
 import { getQuestionCount } from '../utils/grading';
 import { getPastExamSelection, PAST_EXAM_YEARS } from '../utils/pastExamData';
 import { getPastExamDocuments } from '../utils/pastExamDocuments';
@@ -113,6 +114,11 @@ export function PastExamsPage() {
           </div>
           <p className="past-exam-section-description">{yearLabel} · {subjectLabel} · {typeLabel}</p>
           <PastExamFiles documents={documents} hwpFile={hwpFile} />
+          {documents.length > 0 && hasAnswers && Array.from({ length: total }, (_, i) => getCorrectAnswers(year, subject, examType)[i + 1]).every(value => Number.isInteger(value) && value >= 1 && value <= 5) && (
+            <Link to="/" state={{ gradingEntry: { year, subject, examType } }} className="past-exam-link mt-4 text-sm font-semibold text-blue-700 hover:underline">
+              {subjectLabels[subject]} 채점하기 <span aria-hidden="true">›</span>
+            </Link>
+          )}
           {alternativeDocument && <div className="mt-4">
             <button type="button" className="past-exam-link" onClick={() => setSearchParams(selectionParams('type', alternativeDocument.examType === 'even' ? 'even' : 'odd'))}>
               {alternativeDocument.examType === 'odd' ? '홀수형' : '짝수형'} 문제지 보기

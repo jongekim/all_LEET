@@ -51,6 +51,8 @@ HWP 원본의 파일 목록은 코드로 관리하고 새 객체는 기존 비�
 
 ## 이력 KV 데이터
 
+비회원 결과를 계정에 등록하는 클라이언트는 과목별 이력 JSON에 선택 필드 `guestImportId`를 전달한다. 기존 이력에는 이 필드가 없을 수 있다. 서버 변경 없이 기존 append 응답과 조회 결과에서 이 값 및 원본 응시 묶음·과목·답안으로 동일 요청을 확인한다. 중복 제출 보호 범위는 동일 출처의 브라우저 탭이다.
+
 채점 후 답안 수정의 migration `20261008143156_official_answer_updates.sql`은 service-only `user_history_update_answers`만 추가한다. 기존 KV·메모·RLS·append/delete 계약은 유지하고 기존 사용자 키 잠금 안에서 전체 기록을 비교하여 배열 한 항목을 갱신한다. 시각·회독·묶음·메모는 보존한다. 2026-10-09 사용자의 배포 요청에 따라 운영 DB에 해당 함수와 적용 이력을 같은 트랜잭션으로 반영했고 원본 SQL·권한·기존 RLS 보존을 확인했다. [DB/API 설계](answer-edit.md)와 [운영 적용 기록](answer-edit-rollout.md)을 따른다.
 
 Edge Function의 키 규칙은 다음과 같다.

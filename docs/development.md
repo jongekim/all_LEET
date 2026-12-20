@@ -60,6 +60,8 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 
 ## 화면 수준 검증 정책
 
+채점 개선 회귀 검증은 `npm run test:e2e -- e2e/grading-phase1.spec.ts e2e/history-security.spec.ts`로 실행한다. Supabase 호스트 전체를 모의 응답으로 연결하여 로그인, 과목별 일부 실패, 저장 응답 유실, 같은 결과의 두 탭 동시 제출, 기간 만료를 확인한다. 같은 테스트에서 학년도·문형 변경 시 답안 이동, 다른 보관본이 있거나 문항 수가 줄 때 확인창 없이 이동하는 동작과 범위를 벗어난 원본 보존, 휴대폰 폭에서 문항 수 대비를 확인한다. 기출의 단일 문형과 과거 홀짝 전환 테스트는 `e2e/past-exams.spec.ts`에 있다.
+
 커뮤니티·채팅 메뉴를 다시 표시하려면 `src/utils/socialFeatureVisibility.ts`의 `SHOW_SOCIAL_FEATURES`를 `true`로 바꾸고 웹앱을 다시 빌드한다. `npm run test:e2e -- e2e/past-exams.spec.ts --grep '하단 메뉴 순서'`로 홈 바로가기와 하단 메뉴를 320px, 390px, 1280px에서 검사한다.
 
 기출 선택 링크·정답률 분포·환산표·기준 안내 제거·홈 답안 라벨 및 문의 링크는 `e2e/past-exams.spec.ts`, `e2e/question-statistics.spec.ts`에서 검증한다. `e2e-prerender/public-html.spec.ts`는 자바스크립트 없이 학년도 링크로 이동하는지 검사하고, `e2e/community-image-preview.spec.ts`는 모의 로그인에서 첨부별 대체 텍스트와 삭제 후 연결, 게시글·이미지 쓰기 요청이 없는지를 확인한다.

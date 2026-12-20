@@ -4,6 +4,7 @@ import { projectId } from '../utils/supabase/info';
 import { createHistoryApi, type HistoryKind } from '../utils/historyApi';
 import type { GradingResult } from '../App';
 import type { MockExamRecord } from '../types/mockExam';
+import { type GuestHistoryResult, type GuestSaveOptions, type GuestSaveOutcome, sameGuestResult, withGuestReceipt } from '../utils/guestGrading';
 import { HistoryApiError } from '../utils/historyApi';
 import { sameAnswers } from '../../supabase/functions/_shared/user-data-rules/answerEdit';
 
@@ -135,6 +136,66 @@ export function useUserHistory(ownerId: string | null, request = historyApi) {
     return saved;
   };
 
+  const saveGuestOfficial = async (results: GradingResult[], options: GuestSaveOptions): Promise<GuestSaveOutcome> => {
+    if (!ownerId || identity.current.ownerId !== ownerId) throw new Error('로그인 계정이 변경되었어요.');
+    const started = identity.current;
+    return withGuestReceipt(ownerId, options, async (receipt, update) => {
+      const outcome: GuestSaveOutcome = { saved: [], unknown: [], failed: [], conflict: [] };
+      const records = await request<GuestHistoryResult[]>(ownerId, 'history');
+      if (!Array.isArray(records)) throw new Error('기록을 확인하지 못했어요. 다시 시도해주세요.');
+      for (const result of results) {
+        if (identity.current !== started) throw new Error('로그인 계정이 변경되었어요.');
+        if (Date.now() >= options.expiresAt) throw new Error('저장할 결과의 보관 시간이 지났어요.');
+        const subject = result.subject;
+        const matches = records.filter(record =>
+          record.guestImportId === options.id && record.subject === subject);
+        if (matches.length) {
+          if (matches.length === 1 && sameGuestResult(matches[0], result)) {
+            outcome.saved.push(matches[0]);
+            receipt.subjects[subject] = 'saved';
+            update();
+          } else outcome.conflict.push(subject);
+          continue;
+        }
+        if (receipt.subjects[subject] === 'saved') {
+          outcome.conflict.push(subject);
+          continue;
+        }
+        if (receipt.subjects[subject] === 'pending') {
+          outcome.unknown.push(subject);
+          continue;
+        }
+        if (options.verifyOnly) continue;
+        // Write the marker before sending. A crashed tab or lost response must
+        // never cause a second append while the first may still commit.
+        receipt.subjects[subject] = 'pending';
+        update();
+        try {
+          const body: GuestHistoryResult = { ...result, guestImportId: options.id };
+          const saved = await add('history', body) as GuestHistoryResult | undefined;
+          if (!saved || saved.guestImportId !== options.id || !sameGuestResult(saved, result)) {
+            outcome.unknown.push(subject);
+            continue;
+          }
+          outcome.saved.push(saved);
+          receipt.subjects[subject] = 'saved';
+          update();
+        } catch (error) {
+          console.error('비회원 채점 이력 저장 확인 실패', error);
+          if (error instanceof HistoryApiError && ['AUTH_REQUIRED', 'AUTH_UNAVAILABLE', 'OWNER_MISMATCH', 'SESSION_UNAVAILABLE'].includes(error.code)) {
+            delete receipt.subjects[subject];
+            update();
+            outcome.failed.push(subject);
+          } else {
+            outcome.unknown.push(subject);
+          }
+        }
+      }
+      if (options.verifyOnly) await load('history');
+      return outcome;
+    });
+  };
+
   const remove = async (kind: HistoryKind, recordIds?: Array<string | number>) => {
     if (!ownerId) return;
     if (identity.current.ownerId !== ownerId) return;
@@ -175,6 +236,7 @@ export function useUserHistory(ownerId: string | null, request = historyApi) {
     reload: load,
     addOfficial: (result: GradingResult) => ownerId ? add('history', result) : Promise.resolve(),
     updateOfficial,
+    saveGuestOfficial,
     addMock: async (record: Omit<MockExamRecord, 'id' | 'createdAt'>) => { await add('mock-history', record); },
     clearOfficial: () => remove('history'),
     clearMock: () => remove('mock-history'),
