@@ -89,7 +89,8 @@ test('기출 데이터 기준과 환산 수치를 첫 HTML에서 제공한다', 
     const cells = page.locator('.score-conversion-table tr').filter({ hasText: '21개' }).locator('td');
     await expect(cells).toHaveText(['54.3', '29.3']);
     await expect(page.locator('.score-conversion-table td[title]')).toHaveCount(0);
-    await page.getByRole('link', { name: '기출 데이터 기준', exact: true }).click();
+    await expect(page.getByRole('link', { name: '기출 데이터 기준', exact: true })).toHaveCount(0);
+    await page.goto('/past-exams/data-guide');
     await expect(page.getByRole('heading', { name: '기출 정답·정답률·점수 환산 기준' })).toBeVisible();
     await expect(page.locator('#score-conversion')).toContainText('정규분포');
     const url = 'https://all-leet.vercel.app/past-exams/data-guide';

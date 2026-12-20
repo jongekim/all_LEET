@@ -33,7 +33,7 @@ function downloadUrl(fileName: string) {
 }
 
 async function expectReviewHidden(page: Page) {
-  await expect(page.getByRole('button', { name: '정답표·점수 환산표 보기', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('list', { name: '문항별 정답' })).toHaveCount(0);
   await expect(page.getByRole('table', { name: '맞은 개수별 표준점수와 백분위' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '문제지', exact: true })).toBeVisible();
@@ -41,8 +41,8 @@ async function expectReviewHidden(page: Page) {
 
 async function revealReview(page: Page) {
   await expectReviewHidden(page);
-  await page.getByRole('button', { name: '정답표·점수 환산표 보기', exact: true }).click();
-  await expect(page.getByRole('button', { name: '정답·점수표 숨기기', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기', exact: true }).click();
+  await expect(page.getByRole('button', { name: '정답•정답률•표준점수•백분위 접기', exact: true })).toHaveAttribute('aria-expanded', 'true');
 }
 
 test('홈 바로가기, 시험 선택, 새로고침과 뒤로가기', async ({ page }) => {

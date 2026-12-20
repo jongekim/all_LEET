@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { ChevronDown, ClipboardList } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 
+const reviewTitle = '정답•정답률•표준점수•백분위';
+
 export function PastExamReview({ children, onOpen }: { children: ReactNode; onOpen?: () => void }) {
   const [open, setOpen] = useState(false);
 
@@ -9,11 +11,11 @@ export function PastExamReview({ children, onOpen }: { children: ReactNode; onOp
     <Collapsible open={open} onOpenChange={next => { setOpen(next); if (next) onOpen?.(); }}>
       <CollapsibleTrigger
         className="past-exam-review-trigger past-exam-panel"
-        aria-label={open ? '정답·점수표 숨기기' : '정답표·점수 환산표 보기'}
+        aria-label={`${reviewTitle} ${open ? '접기' : '보기'}`}
       >
         <span className="past-exam-file-icon past-exam-review-icon"><ClipboardList size={22} aria-hidden="true" /></span>
         <span className="past-exam-review-description">
-          <span className="text-lg font-bold text-gray-900">정답표·점수 환산표</span>
+          <span className="text-lg font-bold text-gray-900">{reviewTitle}</span>
           <span className="text-sm text-gray-600">{open ? '다시 누르면 두 표가 접힙니다.' : '문제를 푼 뒤 눌러서 확인하세요.'}</span>
         </span>
         <span className="past-exam-review-action">{open ? '접기' : '보기'}<ChevronDown className="past-exam-review-chevron" size={18} aria-hidden="true" /></span>

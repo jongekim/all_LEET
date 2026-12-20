@@ -2,8 +2,7 @@ import { PageHeader } from '../components/PageHeader';
 import { usageAnalytics } from '../utils/usageAnalytics';
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Files, SlidersHorizontal, BookOpen, ClipboardList, ChartNoAxesCombined, CalendarDays, ChevronDown, BookOpenText, ChevronRight } from 'lucide-react';
-import { DataMethodDialog } from '../components/DataMethodDialog';
+import { Files, SlidersHorizontal, BookOpen, ClipboardList, ChartNoAxesCombined, CalendarDays, ChevronDown } from 'lucide-react';
 import { YearSelector } from '../components/YearSelector';
 import { AnswerKeyTable } from '../components/AnswerKeyTable';
 import { QuestionStatistics } from '../components/QuestionStatistics';
@@ -17,7 +16,6 @@ import { getPastExamSelection, PAST_EXAM_YEARS } from '../utils/pastExamData';
 import { getPastExamDocuments } from '../utils/pastExamDocuments';
 import { getPastExamHwpFile } from '../utils/pastExamHwpFiles';
 import '../styles/past-exams.css';
-import '../styles/past-exam-data-guide.css';
 
 const PAST_EXAM_DOCUMENTS = getPastExamDocuments(import.meta.env.VITE_PAST_EXAM_PDF_ORIGIN);
 const HWP_ENABLED = import.meta.env.VITE_PAST_EXAM_HWP_ENABLED !== 'false';
@@ -106,11 +104,6 @@ export function PastExamsPage() {
               ))}
             </div>
           </details>
-          <div className="past-exam-guide-entry">
-            <a href="/past-exams/data-guide" className="past-exam-guide-link">
-              <BookOpenText size={16} aria-hidden="true" />기출 데이터 기준<ChevronRight size={16} aria-hidden="true" />
-            </a>
-          </div>
         </section>
         <section aria-labelledby="past-exam-file-heading" className="past-exam-panel past-exam-documents">
           <div className="past-exam-section-heading">
@@ -143,7 +136,7 @@ export function PastExamsPage() {
               <p className="past-exam-section-description">총 {total}문항 · 문제지의 학년도와 유형을 확인해주세요.</p>
             </div>
             <div className="p-4 sm:p-6">
-              {hasAnswers ? <QuestionStatistics selection={{ year, subject, examType }}>
+              {hasAnswers ? <QuestionStatistics selection={{ year, subject, examType }} showMethodology={false}>
                 <AnswerKeyTable answers={getCorrectAnswers(year, subject, examType)} total={total} />
               </QuestionStatistics> : <p className="text-sm text-gray-600">이 시험의 정답표는 아직 준비 중입니다.</p>}
             </div>
@@ -153,12 +146,9 @@ export function PastExamsPage() {
               <h2 id="score-conversion-heading" className="past-exam-answer-title">{yearLabel} {subjectLabel} 점수 환산표</h2>
             </div>
             <p className="text-sm text-gray-600 mt-2">{isSingleForm ? '맞은 개수 많은 순' : '홀수형·짝수형 공통 · 맞은 개수 많은 순'}</p>
-            {scores ? <>
-              <div className="text-xs text-gray-500 mt-2 mb-4">
-                <DataMethodDialog kind="conversion" year={year} />
-              </div>
+            {scores ? <div className="mt-4">
               <ScoreConversionTable scores={scores} total={total} />
-            </> : <p className="text-sm text-gray-600 mt-2">이 시험의 점수 환산표는 아직 준비 중입니다.</p>}
+            </div> : <p className="text-sm text-gray-600 mt-2">이 시험의 점수 환산표는 아직 준비 중입니다.</p>}
           </section>
           {hasAnswers && <p className="text-xs text-gray-500">정답표는 all LEET 채점에 사용하는 정답 데이터와 동일합니다.</p>}
         </PastExamReview>

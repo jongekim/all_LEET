@@ -60,7 +60,7 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 
 커뮤니티·채팅 메뉴를 다시 표시하려면 `src/utils/socialFeatureVisibility.ts`의 `SHOW_SOCIAL_FEATURES`를 `true`로 바꾸고 웹앱을 다시 빌드한다. `npm run test:e2e -- e2e/past-exams.spec.ts --grep '하단 메뉴 순서'`로 홈 바로가기와 하단 메뉴를 320px, 390px, 1280px에서 검사한다.
 
-기출 선택 링크·통계와 환산 기준 설명창·홈 답안 라벨 및 문의 링크는 `e2e/past-exams.spec.ts`, `e2e/question-statistics.spec.ts`에서 검증한다. `e2e-prerender/public-html.spec.ts`는 자바스크립트 없이 학년도 링크로 이동하는지 검사하고, `e2e/community-image-preview.spec.ts`는 모의 로그인에서 첨부별 대체 텍스트와 삭제 후 연결, 게시글·이미지 쓰기 요청이 없는지를 확인한다.
+기출 선택 링크·정답률 분포·환산표·기준 안내 제거·홈 답안 라벨 및 문의 링크는 `e2e/past-exams.spec.ts`, `e2e/question-statistics.spec.ts`에서 검증한다. `e2e-prerender/public-html.spec.ts`는 자바스크립트 없이 학년도 링크로 이동하는지 검사하고, `e2e/community-image-preview.spec.ts`는 모의 로그인에서 첨부별 대체 텍스트와 삭제 후 연결, 게시글·이미지 쓰기 요청이 없는지를 확인한다.
 
 로컬 앱도 현재 운영 Supabase 프로젝트에 연결되므로, 화면 수준 검증은 기본적으로 읽기 전용으로 수행한다.
 
@@ -78,6 +78,7 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 - typecheck: `tsconfig.json`이 프론트엔드와 스크립트를 strict 모드로 검사한다. Deno 전용 `src/supabase/functions/`는 제외된다.
 - test: Vitest + jsdom + Testing Library를 사용한다. 현재 D-day 계산의 회귀 테스트가 포함되어 있다.
 - 화면 E2E: Playwright Chromium이 `e2e/`의 공개 읽기 전용 흐름을 실행한다. 로컬 최초 실행 전에는 `npx playwright install chromium`으로 브라우저를 설치한다.
+- 화면 E2E와 사전 렌더링 검증은 서비스 워커 설치로 인한 자동 새로고침을 차단한다. 화면 E2E는 전용 개발 서버를 시작하며, 3000번 포트가 사용 중이면 `PLAYWRIGHT_PORT=43173 npm run check`처럼 포트를 지정한다.
 - CI: `.github/workflows/quality.yml`은 pull request와 수동 실행에서 Node 20.19.0과 Deno 2.9.5로 lint, typecheck, unit test, Edge 타입·보안 테스트, 화면 E2E, `build:test`와 HTML 검증을 실행한다. HTML 테스트는 고정 공개 집계 파일을 사용하여 운영 DB에 접근하지 않는다. lockfile의 설치 전략에 맞춰 `npm ci --legacy-peer-deps`를 사용한다. `main` push 이후가 아니라 PR 단계에서 실패를 발견하도록 구성했다.
 
 기출문제 78개는 Vercel PDF 경로와 Cloudflare Worker를 거쳐 R2 Standard에서 제공한다. 빌드에 PDF·HWP를 복사하지 않는다. 이전 정적 원본은 `downloads/past-exams-original-archive/`에 보존하며, `downloads/`의 원본·ZIP은 git에서 제외한다. 공개 파일 URL·등록 목록·검증 기록은 버전 관리한다. 문제지 정정 시 기존 파일을 덮어쓰지 않고 새 Storage 버전 경로로 등록한다. [등록 절차](past-exams.md)를 따른다.

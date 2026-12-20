@@ -12,7 +12,7 @@ test('첫 기출 HTML은 접힌 정답표·문항별 정답률을 실제 본문�
   const content = page.locator('.past-exam-review-content');
   await expect(content).toHaveAttribute('hidden', '');
   await expect(content).toBeHidden();
-  await expect(page.getByRole('button', { name: '정답표·점수 환산표 보기' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기' })).toHaveAttribute('aria-expanded', 'false');
   await expect(content.locator('.answer-key-cell')).toHaveCount(30);
   await expect(content.locator('.question-rate--answer-key')).toHaveCount(30);
   const rates = await content.locator('.question-rate').allTextContents();
@@ -34,7 +34,7 @@ test('앱 시작 후에는 HTML의 과거 정답률 대신 기존 DB 최신 조�
   await expect(page.locator('#root')).toHaveAttribute('data-app-ready', 'true');
   await expect(page.locator('#prerender-shell')).toHaveCount(0);
   await expect(page.locator('.past-exam-review-content')).toBeHidden();
-  await page.getByRole('button', { name: '정답표·점수 환산표 보기' }).click();
+  await page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기' }).click();
   const rate = page.getByRole('button', { name: '1번 정답률 100.0%, 응답 분포 보기', exact: true });
   await expect(rate).toBeVisible();
   await rate.click();
@@ -42,7 +42,7 @@ test('앱 시작 후에는 HTML의 과거 정답률 대신 기존 DB 최신 조�
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6);
   await page.keyboard.press('Escape');
   await expect(rate).toBeFocused();
-  await page.getByRole('button', { name: '정답·점수표 숨기기' }).click();
+  await page.getByRole('button', { name: '정답•정답률•표준점수•백분위 접기' }).click();
   await expect(page.locator('.past-exam-review-content')).toBeHidden();
   expect(requests.every(method => ['GET', 'HEAD', 'OPTIONS'].includes(method))).toBe(true);
 });
@@ -111,7 +111,7 @@ test('기출 선택·답안 입력과 검색 메타데이터는 앱 시작 후�
   await expect(page.locator('#prerender-shell')).toHaveCount(0);
   await page.getByRole('link', { name: '추리논증', exact: true }).click();
   await expect(page).toHaveTitle(/2026학년도 추리논증 홀수형/);
-  await page.getByRole('button', { name: '정답표·점수 환산표 보기' }).click();
+  await page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기' }).click();
   await expect(page.getByRole('heading', { name: '2026학년도 추리논증 홀수형 정답표' })).toBeVisible();
   await page.goto('/');
   await expect(page.locator('#root')).toHaveAttribute('data-app-ready', 'true');

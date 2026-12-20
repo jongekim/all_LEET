@@ -24,7 +24,7 @@ async function mock(page:Page,n=254) {
 async function open(page:Page) {
   await page.goto('/past-exams?year=2026&subject=verbal&type=odd');
   await expect(page.getByRole('button',{name:/^1번 정답률/})).toHaveCount(0);
-  await page.getByRole('button',{name:'정답표·점수 환산표 보기',exact:true}).click();
+  await page.getByRole('button',{name:'정답•정답률•표준점수•백분위 보기',exact:true}).click();
 }
 test('실제 분포를 보여주고 키보드 닫기 뒤 트리거로 포커스를 복귀한다',async({page})=>{
   await mock(page);await open(page);
@@ -39,8 +39,8 @@ test('실제 분포를 보여주고 키보드 닫기 뒤 트리거로 포커스�
   await expect(dialog.locator('.distribution-values')).not.toContainText([/건/]);
   await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(button).toBeFocused();
   await page.getByRole('link',{name:'짝수형',exact:true}).click();
-  await expect(page.getByRole('button',{name:/정답률/})).toHaveCount(0);
-  await page.getByRole('button',{name:'정답표·점수 환산표 보기',exact:true}).click();
+  await expect(page.getByRole('button',{name:/^\d+번 정답률/})).toHaveCount(0);
+  await page.getByRole('button',{name:'정답•정답률•표준점수•백분위 보기',exact:true}).click();
   await expect(page.getByRole('button',{name:'1번 정답률 79.5%, 응답 분포 보기',exact:true})).toBeVisible();
   await expect(page.getByRole('status')).not.toContainText('짝수형은 다회독 데이터가 많아 실제 정답률보다 높게 나타나는 경향이 있습니다.');
   await expect(page.getByRole('status')).not.toContainText(/집계\s*(일자|날짜)/);
@@ -51,7 +51,7 @@ test('실제 분포를 보여주고 키보드 닫기 뒤 트리거로 포커스�
 test('320px 짝수형에서 통합 소표본 경고를 보여준다',async({page},testInfo)=>{
   await page.setViewportSize({width:320,height:800});await mock(page,30);
   await page.goto('/past-exams?year=2026&subject=verbal&type=even');
-  await page.getByRole('button',{name:'정답표·점수 환산표 보기',exact:true}).click();
+  await page.getByRole('button',{name:'정답•정답률•표준점수•백분위 보기',exact:true}).click();
   await expect(page.getByRole('status')).not.toContainText('다회독');
   await page.getByRole('button',{name:/^1번 정답률/}).click();
   const dialog=page.getByRole('dialog');
@@ -78,30 +78,22 @@ test('통계 오류·재시도 중에도 정답표와 환산표는 사용할 수
   await expect(page.getByRole('list',{name:'문항별 정답'}).getByRole('listitem')).toHaveCount(30);
   await expect(page.getByRole('table',{name:'맞은 개수별 표준점수와 백분위'})).toBeVisible();
   await page.unroute('**/rest/v1/question_statistics_snapshots*');
-  await page.getByRole('button',{name:'다시 시도'}).click();
+  const [retried] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === '/rest/v1/question_statistics_snapshots_v2'),
+    page.getByRole('button',{name:'다시 시도'}).click(),
+  ]);
+  expect(retried.ok()).toBe(true);
   await expect(page.getByRole('button',{name:/1번 정답률 79.5%/})).toBeVisible();
 });
-test('통계와 환산 기준은 별도 설명창을 열고 포커스를 돌려준다', async ({ page }) => {
+test('기출 정답률과 환산표에서 기준 안내를 표시하지 않는다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await mock(page);
   await open(page);
-  await expect(page.getByRole('status')).toContainText('반복 채점을 포함');
-
-  const statistics = page.getByRole('button', { name: '통계 집계 기준' });
-  await statistics.click();
-  const statisticsDialog = page.getByRole('dialog', { name: '통계 집계 기준' });
-  await expect(statisticsDialog).toContainText('미응답은 오답으로 포함');
-  await expect(statisticsDialog).toContainText('실제 시험 전체 응시자');
-  await page.keyboard.press('Escape');
-  await expect(statisticsDialog).toBeHidden();
-  await expect(statistics).toBeFocused();
-
-  const conversion = page.getByRole('button', { name: '점수 환산 기준' });
-  await conversion.click();
-  const conversionDialog = page.getByRole('dialog', { name: '점수 환산 기준' });
-  await expect(conversionDialog).toContainText('출처와 산출 방법');
-  await conversionDialog.getByRole('button', { name: '닫기' }).click();
-  await expect(conversion).toBeFocused();
+  await expect(page.getByRole('button', { name: /1번 정답률 79.5%/ })).toBeVisible();
+  await expect(page.getByText('기출 데이터 기준', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('통계 집계 기준', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('점수 환산 기준', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/정답률을 누르면 선지별 선택률|반복 채점을 포함합니다/)).toHaveCount(0);
   await expect(page.getByRole('table', { name: '맞은 개수별 표준점수와 백분위' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

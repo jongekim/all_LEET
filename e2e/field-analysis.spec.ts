@@ -5,7 +5,9 @@ import { getCorrectAnswers } from '../src/utils/answerData';
 import { editedResult } from '../supabase/functions/_shared/user-data-rules/answerEdit';
 import statistics from './fixtures/question-statistics-v2.json';
 
-async function isolate(page: Page) {
+async function isolate(page: Page, baseURL: string | undefined) {
+  if (!baseURL) throw new Error('Playwright baseURL이 필요합니다.');
+  const appOrigin = new URL(baseURL).origin;
   const records: GradingResult[] = (['verbal', 'reasoning'] as Subject[]).map((subject, index) => {
     const answers = { ...getCorrectAnswers('2026', subject, 'odd') };
     const wrong = subject === 'verbal' ? [3, 7, 12, 18, 23, 28] : [2, 5, 9, 13, 18, 23, 27, 31, 35, 39];
@@ -23,7 +25,7 @@ async function isolate(page: Page) {
   })));
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
-    if (url.origin === 'http://127.0.0.1:3000') return route.continue();
+    if (url.origin === appOrigin) return route.continue();
     if (req.method() === 'GET' &&
       ((url.hostname === 'pagead2.googlesyndication.com' && path === '/pagead/js/adsbygoogle.js') ||
         (url.hostname === 'va.vercel-scripts.com' && path === '/v1/script.debug.js'))) {
@@ -55,10 +57,12 @@ async function isolate(page: Page) {
 }
 
 for (const width of [1280, 390, 320]) {
-  test(`분야별 분석과 정답률 설정·답안 수정이 함께 작동한다 (${width}px)`, async ({ page }) => {
+  test(`분야별 분석과 정답률 설정·답안 수정이 함께 작동한다 (${width}px)`, async ({ page, baseURL }) => {
+    // This scenario covers editing, two full reloads, and navigation to a past exam.
+    test.slow();
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const state = await isolate(page);
+    const state = await isolate(page, baseURL);
     const otherSubject = structuredClone(state.records[1]);
     await page.goto('/history');
     await page.getByRole('button', { name: '자세히 보기', exact: true }).first().click();
@@ -147,7 +151,7 @@ for (const width of [1280, 390, 320]) {
     await expect(rate).toHaveAttribute('aria-checked', 'false');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.goto('/past-exams?year=2026&subject=verbal&type=odd');
-    await page.getByRole('button', { name: '정답표·점수 환산표 보기', exact: true }).click();
+    await page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기', exact: true }).click();
     await expect(page.locator('.question-rate')).toHaveCount(30);
     await expect(page.getByRole('switch')).toHaveCount(0);
     expect(state.errors).toEqual([]); expect(state.unexpected).toEqual([]);
@@ -155,8 +159,8 @@ for (const width of [1280, 390, 320]) {
 }
 
 
-test('과거 홀수형 분야를 표시만 보정하고 답안 수정에는 원본 전체 기록을 전달한다',async({page})=>{
-  const state=await isolate(page),before=JSON.stringify(state.records[1]);
+test('과거 홀수형 분야를 표시만 보정하고 답안 수정에는 원본 전체 기록을 전달한다',async({page, baseURL})=>{
+  const state=await isolate(page, baseURL),before=JSON.stringify(state.records[1]);
   expect(state.records[1].fieldAnalysis.find(f=>f.field==='논리학수학')!.questions).toContain(12);
   await page.goto('/history');await page.getByRole('button',{name:'자세히 보기',exact:true}).first().click();
   const fields=page.getByRole('region',{name:'추리논증 분야별 분석',exact:true});
