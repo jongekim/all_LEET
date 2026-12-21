@@ -58,7 +58,7 @@ async function isolate(page: Page, baseURL: string | undefined) {
 
 for (const width of [1280, 390, 320]) {
   test(`분야별 분석과 정답률 설정·답안 수정이 함께 작동한다 (${width}px)`, async ({ page, baseURL }) => {
-    // This scenario covers editing, two full reloads, and navigation to a past exam.
+    // This scenario covers editing, a reload, and navigation to a past exam.
     test.slow();
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -79,6 +79,14 @@ for (const width of [1280, 390, 320]) {
 
     const rate = page.getByRole('switch', { name: '언어이해 문항별 정답률 표시', exact: true });
     await expect(rate).toHaveAttribute('aria-checked', 'false');
+    const answersCard = page.locator('[data-result-answers="verbal"]');
+    const editButton = answersCard.getByRole('button', { name: '답안 수정', exact: true });
+    const markButton = answersCard.getByRole('button', { name: '언어이해 다시 볼 문항 선택', exact: true });
+    await expect(editButton).toBeVisible();
+    await expect(markButton).toBeVisible();
+    expect((await editButton.boundingBox())?.height).toBe((await markButton.boundingBox())?.height);
+    await expect(editButton).toHaveCSS('column-gap', '4px');
+    await expect(markButton).toHaveCSS('column-gap', '4px');
     await expect(page.locator('.question-rate')).toHaveCount(0);
     expect(state.statisticsReads()).toBe(0);
     await verbal.locator('.field-analysis-row').first().focus(); await page.keyboard.press('Enter');
@@ -124,6 +132,7 @@ for (const width of [1280, 390, 320]) {
     await rate.click();
     await expect(page.getByRole('switch', { name: '추리논증 문항별 정답률 표시', exact: true })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('.question-rate')).toHaveCount(70);
+    await expect(answersCard.locator('.question-statistics-notice')).toHaveText('문항별 정답률표시');
     expect(state.statisticsReads()).toBe(1);
     await expect(choice).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('1문항 변경 · 예상 정답 24 → 25개', { exact: true })).toBeVisible();
@@ -143,12 +152,12 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByRole('textbox')).toHaveValue('유지할 메모');
     await page.getByRole('button', { name: '닫기', exact: true }).click();
     await page.reload();
-    await expect(rate).toHaveAttribute('aria-checked', 'true');
+    await expect(rate).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('.question-rate')).toHaveCount(0);
+    await rate.click();
     await expect(page.locator('.question-rate')).toHaveCount(70);
     await rate.click();
     await expect(page.locator('.question-rate')).toHaveCount(0);
-    await page.reload();
-    await expect(rate).toHaveAttribute('aria-checked', 'false');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.goto('/past-exams?year=2026&subject=verbal&type=odd');
     await page.getByRole('button', { name: '정답•정답률•표준점수•백분위 보기', exact: true }).click();

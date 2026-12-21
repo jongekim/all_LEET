@@ -29,7 +29,7 @@ Vercel ── Vite build/ 정적 파일·등록된 앱 shell·404 제공
 - 계정별 이력 상태와 CRUD: `src/hooks/useUserHistory.ts`
 - 세션 토큰·응답·제한된 인증 재시도: `src/utils/historyApi.ts`
 - 답안 수정: `EditableAnswers` → `useUserHistory.updateOfficial` → 기존 이력 Edge PUT → service-only `user_history_update_answers`. 공유 재계산·기존 쓰기 잠금·전체 기록 비교를 사용한다. [설계](answer-edit.md) 참고.
-- 결과 분석 UI: `ResultPanel`의 `FieldAnalysis`가 `projectHistoricalFields`가 원본 답안·저장 정답을 검증하여 만든 별도 표시 분석을 요약하고 한 분야의 문항만 펼친다. 문항 선택 콜백은 `ResultPage`가 보관한 과목별 답안표 ref로 포커스·스크롤·일시 강조를 처리한다. `ResultRateVisibilityProvider`는 결과 화면에만 적용하여 두 과목의 공개 정답률 선택을 공유하고 브라우저 저장소에 기억한다. 기존 통계 hook의 enabled 인자를 사용하며 개인 이력/메모 API 계약은 유지한다. `useUserHistory`·답안 편집·관리자 snapshot은 저장 원본을 사용하고 화면 보정을 원본 JSON에 덧붙이지 않는다. [구현·검증](result-analysis.md) 참고.
+- 결과 분석 UI: `ResultPanel`의 `FieldAnalysis`가 `projectHistoricalFields`가 원본 답안·저장 정답을 검증하여 만든 별도 표시 분석을 요약하고 한 분야의 문항만 펼친다. 문항 선택 콜백은 `ResultPage`가 보관한 과목별 답안표 ref로 포커스·스크롤·일시 강조를 처리한다. `ResultRateVisibilityProvider`는 결과 화면에만 적용하여 현재 결과의 두 과목이 공개 정답률 표시 상태를 공유한다. 결과를 다시 열면 숨김으로 시작한다. 기존 통계 hook의 enabled 인자를 사용하며 개인 이력/메모 API 계약은 유지한다. `useUserHistory`·답안 편집·관리자 snapshot은 저장 원본을 사용하고 화면 보정을 원본 JSON에 덧붙이지 않는다. [구현·검증](result-analysis.md) 참고.
 - 인증 provider와 Supabase 클라이언트: `src/contexts/AuthContext.tsx`
 - 화면: `src/pages/`
 - 홈 서비스 점검 안내는 `HomePage` 상단에서 사전 렌더링과 앱에 같은 컴포넌트로 표시한다. 노출 마감과 점검 중 공개 HTML 빌드 기준은 [홈 점검 안내](maintenance-notice.md)를 따른다.

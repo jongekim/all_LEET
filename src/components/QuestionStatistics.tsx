@@ -21,8 +21,8 @@ export function QuestionStatistics({ selection, compatible = true, showMethodolo
   const visible = visibility?.visible ?? true;
   const { state, retry } = useQuestionStatistics(selection, compatible && visible);
   const snapshot = visible && compatible && state.status === 'ready' ? state.data : undefined;
-  const notice = snapshot ? <>
-        {!visibility && <p>문항별 정답률</p>}
+  const notice = visibility ? null : snapshot ? <>
+        <p>문항별 정답률</p>
         {showMethodology && <>
           <p>정답률을 누르면 선지별 선택률과 미응답률을 볼 수 있습니다. 미응답은 오답으로 포함합니다.</p>
           <div className="question-statistics-context">
@@ -39,7 +39,7 @@ export function QuestionStatistics({ selection, compatible = true, showMethodolo
             : <p>이 시험의 문항 통계가 아직 준비되지 않았습니다.</p>;
   return <StatisticsContext.Provider value={snapshot}>
     <div className="question-statistics-notice" role={visibility ? undefined : 'status'}>
-      {visibility ? <>
+      {visibility ? (
         <div className="rate-visibility-heading">
           <strong>문항별 정답률</strong>
           <button type="button" className="rate-visibility-switch" role="switch" aria-checked={visible}
@@ -48,9 +48,7 @@ export function QuestionStatistics({ selection, compatible = true, showMethodolo
             <span className="rate-visibility-track" aria-hidden="true"><span className="rate-visibility-thumb" /></span>
           </button>
         </div>
-        <p className="rate-visibility-memory">두 과목에 함께 적용되며, 다음 채점에도 유지됩니다.</p>
-        {visible && <div className="rate-visibility-content" role="status">{notice}</div>}
-      </> : notice}
+      ) : notice}
     </div>
     {children}
   </StatisticsContext.Provider>;

@@ -34,9 +34,6 @@
 .rate-visibility-thumb { width:18px; height:18px; border-radius:50%; background:white; box-shadow:0 1px 3px #0002; transition:transform 150ms; }
 .rate-visibility-switch[aria-checked=true] .rate-visibility-track { background:#2563eb; }
 .rate-visibility-switch[aria-checked=true] .rate-visibility-thumb { transform:translateX(20px); }
-.question-statistics-notice .rate-visibility-memory { color:#64748b; margin-top:0; }
-.question-statistics-notice .rate-visibility-content { margin-top:8px; }
-.question-statistics-notice .rate-visibility-content p + p { margin-top:4px; }
 @media(prefers-reduced-motion:reduce) { .rate-visibility-track,.rate-visibility-thumb { transition:none; } }
 
 .question-statistics-context { margin-top: 8px; }

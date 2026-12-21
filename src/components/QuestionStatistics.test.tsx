@@ -26,8 +26,9 @@ function ready(n:number, examType:'odd'|'even'='odd') {
   mock.state={status:'ready',data:{...view,sample_count:n,items:view.items.map(item=>({...item,choice_counts:[0,0,0,n,0],unanswered_count:0}))}};
 }
 describe('공개 문항 통계 UI',()=>{
-  it('채점 화면에서만 기본 숨김이며 두 과목 선택을 동기화하고 재진입 때 복구한다',()=>{
-    ready(254);
+  it('새 채점 결과는 기본 숨김이며 현재 결과의 두 과목만 동기화한다',()=>{
+    ready(30);
+    localStorage.setItem('allleet:result:question-rate-visible:v1', 'true');
     const content = <ResultRateVisibilityProvider>
       <QuestionStatistics selection={selection}><p>기존 답안</p><QuestionRate question={1}/></QuestionStatistics>
       <QuestionStatistics selection={{...selection,subject:'reasoning'}}><QuestionRate question={1}/></QuestionStatistics>
@@ -38,25 +39,16 @@ describe('공개 문항 통계 UI',()=>{
     click('[role="switch"]');
     expect(container.querySelectorAll('[aria-checked="true"]')).toHaveLength(2);
     expect(container.querySelectorAll('.question-rate')).toHaveLength(2);
+    for (const notice of container.querySelectorAll('.question-statistics-notice')) {
+      expect(notice.textContent).toBe('문항별 정답률표시');
+    }
     render(null);render(content);
-    expect(container.querySelectorAll('.question-rate')).toHaveLength(2);
-    act(()=>window.dispatchEvent(new StorageEvent('storage',{key:'allleet:result:question-rate-visible:v1',newValue:'false'})));
+    expect(container.querySelectorAll('[aria-checked="false"]')).toHaveLength(2);
     expect(container.querySelectorAll('.question-rate')).toHaveLength(0);
     // The past-exam answer key has no result provider and keeps its original visibility.
     render(<QuestionStatistics selection={selection}><QuestionRate question={1} variant="answer-key"/></QuestionStatistics>);
     expect(container.querySelector('[role="switch"]')).toBeNull();
     expect(container.querySelector('.question-rate--answer-key')).not.toBeNull();
-  });
-  it('브라우저 저장소가 차단되어도 현재 화면의 표시 설정은 작동한다',()=>{
-    ready(254);
-    const read=vi.spyOn(localStorage,'getItem').mockImplementation(()=>{throw new Error('blocked');});
-    const write=vi.spyOn(localStorage,'setItem').mockImplementation(()=>{throw new Error('blocked');});
-    try {
-      render(<ResultRateVisibilityProvider><QuestionStatistics selection={selection}><QuestionRate question={1}/></QuestionStatistics></ResultRateVisibilityProvider>);
-      expect(container.querySelector('.question-rate')).toBeNull();
-      click('[role="switch"]');expect(container.querySelector('.question-rate')).not.toBeNull();
-      click('[role="switch"]');expect(container.querySelector('.question-rate')).toBeNull();
-    } finally {read.mockRestore();write.mockRestore();}
   });
   it.each(['odd','even'] as const)('%s 유형 안내와 모달에 집계 날짜를 표시하지 않는다',examType=>{
     ready(30,examType);render(<QuestionStatistics selection={{...selection,examType}}><QuestionRate question={1}/></QuestionStatistics>);

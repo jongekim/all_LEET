@@ -107,7 +107,7 @@ export function EditableAnswers({ result, notes, onOpenNote, editing, anotherEdi
     </div>
   );
   const editButton = editing ? <span className="answer-edit-mode">답안 수정 중</span> : canEdit &&
-    <Button ref={observeTool} type="button" variant="outline" size="sm" className="answer-edit-start" disabled={anotherEditing || !computed}
+    <Button ref={observeTool} type="button" variant="outline" size="sm" className="answer-edit-start gap-1" disabled={anotherEditing || !computed}
       title={computed ? undefined : '저장된 정답과 현재 채점 자료가 달라 수정할 수 없습니다.'} onClick={start}>
       <Pencil className="w-4 h-4" />답안 수정
     </Button>;

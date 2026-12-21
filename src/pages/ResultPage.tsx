@@ -15,7 +15,7 @@ import { ResultPanel } from '../components/ResultPanel';
 import { ResultRateVisibilityProvider } from '../components/ResultRateVisibilityProvider';
 import { EditableAnswers } from '../components/EditableAnswers';
 import { editedResult } from '../../supabase/functions/_shared/user-data-rules/answerEdit';
-import { Home, X } from 'lucide-react';
+import { Home, Star, X } from 'lucide-react';
 import { useAuth, supabase } from '../contexts/AuthContext';
 import { Textarea } from '../components/ui/textarea';
 import { Button } from '../components/ui/button';
@@ -138,9 +138,9 @@ export function ResultPage({ admin, onUpdateAnswers, handoff, myPage }: { admin?
       <h2 className="text-2xl font-bold text-gray-900">결과를 찾을 수 없습니다</h2>
     </main>
   </div>;
-  return <ResultTelemetryProvider source={location.state?.entry_source || 'new_grading'} enabled={!admin&&!myPage?.demo}><ResultRateVisibilityProvider>
-    <ResultPageContent key={`${currentUser?.id ?? 'guest'}:${results.map((r: GradingResult) => `${r.subject}:${r.timestamp}`).join(',')}`}
-      initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} handoff={handoff} myPage={myPage} />
+  const resultKey = `${currentUser?.id ?? 'guest'}:${results.map((r: GradingResult) => `${r.subject}:${r.timestamp}`).join(',')}`;
+  return <ResultTelemetryProvider source={location.state?.entry_source || 'new_grading'} enabled={!admin&&!myPage?.demo}><ResultRateVisibilityProvider key={resultKey}>
+    <ResultPageContent initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} handoff={handoff} myPage={myPage} />
   </ResultRateVisibilityProvider></ResultTelemetryProvider>;
 }
 function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, myPage }: {
@@ -545,10 +545,10 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
           }:undefined,disabled:(no:number)=>!questionId(no)||!!bookmarks.pending||bookmarks.loading||bookmarks.error}:undefined;
           const markControls=available?<div className="mp-result-tools">
             {bookmarks.error?<button type="button" className="mp-link" onClick={()=>void bookmarks.retry()}>다시 볼 문항 다시 불러오기</button>:
-              <Button type="button" variant="outline" aria-pressed={marking}
+              <Button type="button" variant="outline" size="sm" className="gap-1" aria-pressed={marking}
                 aria-label={`${subjectLabel[result.subject]} ${marking?'다시 볼 문항 선택 완료':'다시 볼 문항 선택'}`}
                 onClick={()=>setMarkSubject(marking?null:result.subject)} disabled={editingSubject!==null||markSubject!==null&&!marking||bookmarks.loading}>
-                  {marking?'완료':'☆ 다시 볼 문항'}
+                  {marking ? '완료' : <><Star className="w-4 h-4" aria-hidden="true" />다시 볼 문항</>}
               </Button>}
             {marking&&<p className="text-sm text-gray-600">다시 볼 문항을 눌러 표시하거나 해제하세요.</p>}
             {marking&&bookmarks.saveError&&<p className="text-sm text-red-700" role="alert">별표를 저장하지 못했어요. 표시 상태를 확인하고 다시 눌러 주세요.</p>}

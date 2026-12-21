@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { Check, X, StickyNote } from 'lucide-react';
+import { StickyNote } from 'lucide-react';
 import { QuestionRate } from './QuestionStatistics';
 
 interface AnswerSheetResultProps {
@@ -166,15 +166,6 @@ export function AnswerSheetResult({ total, userAnswers, correctAnswers, notes, o
                 <div className="text-xs text-gray-500 mb-1">{questionNum}{(marked||marking) && <span className="mp-result-star" aria-hidden="true">{marked?'★':'☆'}</span>}</div>
                 <div className="text-lg">{userAnswer || '-'}</div>
                 
-                {!editing && correct !== null && (
-                  <div className="absolute -top-1 -right-1 bg-white rounded-full shadow-sm">
-                    {correct ? (
-                      <Check className="w-4 h-4 text-green-600" />
-                    ) : (
-                      <X className="w-4 h-4 text-red-600" />
-                    )}
-                  </div>
-                )}
                 {editing && (userAnswers[questionNum] || 0) !== (originalAnswers[questionNum] || 0) && <span className="answer-edit-badge">수정됨</span>}
               </button>
               
