@@ -1,3 +1,7 @@
+import { useBookmarks, type BookmarkControls } from '../hooks/useMyPageData';
+import { identityFor, subjectLabel, timeOf } from '../utils/myPageModel';
+import { exampleNotes } from '../utils/myPageExample';
+import '../styles/my-page.css';
 import { useToolTracking } from '../hooks/useToolTracking';
 import { ResultTelemetryProvider } from '../components/ResultTelemetryProvider';
 import { finishResultTiming } from '../utils/analyticsTiming';
@@ -118,10 +122,15 @@ type GuestResultHandoff = {
   onEdit: (results: GradingResult[]) => void;
 };
 
-export function ResultPage({ admin, onUpdateAnswers, handoff }: { admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; handoff?: GuestResultHandoff } = {}) {
+type MyPageResult = {
+  results: GradingResult[]; demo: boolean; target?: {subject:Subject;no:number};
+  onBack:()=>void; exit?:React.ReactNode; onHistory?:()=>void; bookmarks:BookmarkControls;
+};
+
+export function ResultPage({ admin, onUpdateAnswers, handoff, myPage }: { admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; handoff?: GuestResultHandoff; myPage?:MyPageResult } = {}) {
   const location = useLocation();
   const { currentUser } = useAuth();
-  const results = admin?.results ?? handoff?.results ?? location.state?.results ?? (location.state?.result ? [location.state.result] : undefined);
+  const results = myPage?.results ?? admin?.results ?? handoff?.results ?? location.state?.results ?? (location.state?.result ? [location.state.result] : undefined);
   const wrongOwner = !admin && location.state?.ownerId && location.state.ownerId !== currentUser?.id;
   if (!results?.length || wrongOwner) return <div className="min-h-screen bg-gray-50">
     <PageHeader title="채점 결과" />
@@ -129,13 +138,13 @@ export function ResultPage({ admin, onUpdateAnswers, handoff }: { admin?: AdminR
       <h2 className="text-2xl font-bold text-gray-900">결과를 찾을 수 없습니다</h2>
     </main>
   </div>;
-  return <ResultTelemetryProvider source={location.state?.entry_source || 'new_grading'} enabled={!admin}><ResultRateVisibilityProvider>
+  return <ResultTelemetryProvider source={location.state?.entry_source || 'new_grading'} enabled={!admin&&!myPage?.demo}><ResultRateVisibilityProvider>
     <ResultPageContent key={`${currentUser?.id ?? 'guest'}:${results.map((r: GradingResult) => `${r.subject}:${r.timestamp}`).join(',')}`}
-      initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} handoff={handoff} />
+      initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} handoff={handoff} myPage={myPage} />
   </ResultRateVisibilityProvider></ResultTelemetryProvider>;
 }
-function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: {
-  admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; initialResults: GradingResult[]; handoff?: GuestResultHandoff;
+function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, myPage }: {
+  admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; initialResults: GradingResult[]; handoff?: GuestResultHandoff; myPage?:MyPageResult;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -150,6 +159,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
   const [transferError, setTransferError] = useState('');
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [markSubject,setMarkSubject]=useState<Subject|null>(null);
   const savingAnswers = useRef(false);
   const answerCards = useRef<Partial<Record<Subject, HTMLDivElement | null>>>({});
   const questionTarget = useRef<HTMLElement | null>(null);
@@ -173,7 +183,21 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
   };
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const persisted = !!currentUser && location.state?.ownerId === currentUser.id;
+  const example = !!myPage?.demo;
+  const persisted = !!currentUser && !example && (!!myPage || location.state?.ownerId === currentUser.id);
+  const storedBookmarks=useBookmarks(currentUser?.id??null,persisted&&!myPage&&!admin);
+  const bookmarks=myPage?.bookmarks??storedBookmarks;
+  const ownSaved=(result:GradingResult)=>!admin&&(example||persisted&&(
+    !!myPage || location.state?.entry_source==='history' || location.state?.savedTimestamps?.includes(result.timestamp)
+    || !!location.state?.guestSaved
+  ));
+  const myTarget=myPage?.target;
+  useEffect(()=>{
+    if(myTarget) {
+      const ticket=requestAnimationFrame(()=>focusQuestion(myTarget.subject,myTarget.no));
+      return ()=>cancelAnimationFrame(ticket);
+    }
+  },[myTarget]);
   const leave = (action: () => void) => {
     if (savingAnswers.current || handoff?.saving) return;
     if (!dirty || window.confirm('저장하지 않은 변경사항을 버리고 이동할까요?')) action();
@@ -186,7 +210,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
         const next = finalResults.map(result => result.subject === saved.subject && result.timestamp === saved.timestamp ? saved : result);
         setLocalResults(next);
         if (handoff) handoff.onEdit(next);
-        else navigate('/result', { replace: true, state: { ...location.state, results: next, result: undefined } });
+        else if (!myPage) navigate('/result', { replace: true, state: { ...location.state, results: next, result: undefined } });
       }
       return saved;
     } finally { savingAnswers.current = false; }
@@ -226,7 +250,12 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
     return (typeof first.groupTimestamp === 'number' ? first.groupTimestamp : first.timestamp);
   }, [finalResults]);
 
-  const [notesBySubject, setNotesBySubject] = useState<NotesBySubject>(emptyNotesBySubject);
+  const [notesBySubject, setNotesBySubject] = useState<NotesBySubject>(()=>{
+    const collected=emptyNotesBySubject();
+    if(example)for(const r of initialResults)for(const note of exampleNotes)
+      if(note.group_timestamp===timeOf(r)&&note.subject===r.subject)collected[r.subject][note.question_no]=note.content;
+    return collected;
+  });
   const [notesLoaded, setNotesLoaded] = useState(false);
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
@@ -241,18 +270,17 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
   const [allNotesOpen, setAllNotesOpen] = useState(false);
 
   const ensureNotesLoaded = async (): Promise<NotesBySubject | null> => {
-    if (!currentUser) return null;
+    if (!currentUser || example) return null;
     if (notesLoaded || notesLoading) return null;
 
     setNotesLoading(true);
     setNotesError(null);
     try {
-      const response = admin ? { data: await admin.loadNotes(), error: null } : await supabase
-        .from('grading_notes')
-        .select('subject, question_no, content')
-        .eq('group_timestamp', attemptGroupTimestamp)
-        .order('subject', { ascending: true })
-        .order('question_no', { ascending: true });
+      const noteQuery=supabase.from('grading_notes').select('subject, question_no, content, group_timestamp');
+      const response = admin ? { data: await admin.loadNotes(), error: null } : await (myPage
+        ? noteQuery.in('group_timestamp',[...new Set(finalResults.map(timeOf))])
+        : noteQuery.eq('group_timestamp',attemptGroupTimestamp))
+        .order('subject', { ascending: true }).order('question_no', { ascending: true });
       const { data, error } = response;
 
       if (error) throw error;
@@ -261,6 +289,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
       for (const row of data || []) {
         const subject = row.subject as Subject;
         if (subject !== 'verbal' && subject !== 'reasoning') continue;
+        if(myPage && !finalResults.some(record=>record.subject===subject && timeOf(record)===Number('group_timestamp' in row?row.group_timestamp:null)))continue;
         next[subject][row.question_no] = row.content || '';
       }
 
@@ -282,6 +311,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
   };
 
   useEffect(() => {
+    if(example)return;
     setNotesBySubject(emptyNotesBySubject());
     setNotesLoaded(false);
     setNotesError(null);
@@ -291,7 +321,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
       void ensureNotesLoaded();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, attemptGroupTimestamp]);
+  }, [currentUser?.id, attemptGroupTimestamp, example]);
 
   const openNoteModal = (subject: Subject, questionNo: number) => {
     // ✅ 즉시 모달을 열어 클릭 반응을 보장
@@ -315,9 +345,11 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
     }
   };
 
-  const {observe:observeNote,begin:beginNote}=useToolTracking('note',!!currentUser&&!admin&&location.state?.entry_source!=='example');
+  const {observe:observeNote,begin:beginNote}=useToolTracking('note',!!currentUser&&!admin&&!example&&location.state?.entry_source!=='example');
+  const activeRecord=finalResults.find(r=>r.subject===activeSubject)??finalResults[0];
+  const noteTime=myPage?timeOf(activeRecord):attemptGroupTimestamp;
   const saveActiveNote = async () => {
-    if (!currentUser) return;
+    if (!currentUser || example) return;
 
     if (admin) { await admin.changeNote(activeSubject, activeQuestionNo, noteDraft.trim() || null); return; }
     const noteResult=beginNote();
@@ -329,7 +361,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
           .from('grading_notes')
           .delete()
           .eq('user_id', currentUser.id)
-          .eq('group_timestamp', attemptGroupTimestamp)
+          .eq('group_timestamp', noteTime)
           .eq('subject', activeSubject)
           .eq('question_no', activeQuestionNo);
         if (error) throw error;
@@ -347,7 +379,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
           .upsert(
             {
               user_id: currentUser.id,
-              group_timestamp: attemptGroupTimestamp,
+              group_timestamp: noteTime,
               year: finalResults[0].year,
               exam_type: finalResults[0].examType,
               subject: activeSubject,
@@ -384,7 +416,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
     const existing = (notesBySubject?.[activeSubject]?.[activeQuestionNo] || '').trim();
 
     // 저장된 메모가 없으면 입력만 비우기
-    if (!currentUser) return;
+    if (!currentUser || example) return;
     if (!existing) {
       setNoteDraft('');
       setNoteDraftDirty(true);
@@ -400,7 +432,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
         .from('grading_notes')
         .delete()
         .eq('user_id', currentUser.id)
-        .eq('group_timestamp', attemptGroupTimestamp)
+        .eq('group_timestamp', noteTime)
         .eq('subject', activeSubject)
         .eq('question_no', activeQuestionNo);
       if (error) throw error;
@@ -451,16 +483,17 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">채점 결과</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">채점 결과 {example&&<span className="mp-tag">예시</span>}</h1>
               <p className="text-sm text-gray-600 mt-1">
                 {finalResults[0].year}학년도 - {getExamTypeLabel(finalResults[0].year, finalResults[0].examType)}
                 {hasMultipleSubjects && ' (언어이해 + 추리논증)'}
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <PageBackButton onClick={() => leave(() => admin ? admin.onBack() : navigate('/'))} />
+              {myPage?.exit}
+              <PageBackButton onClick={() => leave(() => myPage ? myPage.onBack() : admin ? admin.onBack() : navigate('/'))} />
                 <Button
-                  onClick={() => leave(() => admin ? admin.onBack() : navigate('/history'))}
+                  onClick={() => leave(() => myPage?.onHistory ? myPage.onHistory() : admin ? admin.onBack() : navigate('/history'))}
                   className="gap-2 whitespace-nowrap bg-blue-600 text-white hover:bg-blue-700 shadow-md"
                 >
                   <Home className="w-4 h-4" />
@@ -500,23 +533,44 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
         )}
 
         {/* 각 과목별 결과 */}
-        {finalResults.map((result, index) => (
-          <div key={index}>
-            <ResultPanel result={result} example={location.state?.entry_source === 'example'} onQuestionSelect={question => focusQuestion(result.subject, question)} />
+        {finalResults.map((result, index) => {
+          const available=ownSaved(result);
+          const marking=markSubject===result.subject;
+          const questionId=(no:number)=>identityFor(result,no)?.question_id;
+          const markedIds=new Set(bookmarks.items.map(item=>item.question_id));
+          const selected=new Set<number>(Array.from({length:result.total},(_,i)=>i+1).filter(no=>markedIds.has(questionId(no)??'')));
+          const marks=available?{selected,select:marking?(no:number)=>{
+            const id=questionId(no);
+            if(id)void bookmarks.toggle({year:result.year,subject:result.subject,question_id:id,origin_timestamp:result.timestamp});
+          }:undefined,disabled:(no:number)=>!questionId(no)||!!bookmarks.pending||bookmarks.loading||bookmarks.error}:undefined;
+          const markControls=available?<div className="mp-result-tools">
+            {bookmarks.error?<button type="button" className="mp-link" onClick={()=>void bookmarks.retry()}>다시 볼 문항 다시 불러오기</button>:
+              <Button type="button" variant="outline" aria-pressed={marking}
+                aria-label={`${subjectLabel[result.subject]} ${marking?'다시 볼 문항 선택 완료':'다시 볼 문항 선택'}`}
+                onClick={()=>setMarkSubject(marking?null:result.subject)} disabled={editingSubject!==null||markSubject!==null&&!marking||bookmarks.loading}>
+                  {marking?'완료':'☆ 다시 볼 문항'}
+              </Button>}
+            {marking&&<p className="text-sm text-gray-600">다시 볼 문항을 눌러 표시하거나 해제하세요.</p>}
+            {marking&&bookmarks.saveError&&<p className="text-sm text-red-700" role="alert">별표를 저장하지 못했어요. 표시 상태를 확인하고 다시 눌러 주세요.</p>}
+          </div>:undefined;
+          return <div key={index}>
+            <ResultPanel result={result} example={example || location.state?.entry_source === 'example'} onQuestionSelect={question => focusQuestion(result.subject, question)} />
 
             <div className="mt-6 bg-white rounded-lg shadow p-4 sm:p-6" data-result-answers={result.subject}
               ref={element => { answerCards.current[result.subject] = element; }}>
               <EditableAnswers result={result} notes={notesBySubject[result.subject]}
                 onOpenNote={handoff ? undefined : q => openNoteModal(result.subject, q)}
-                editing={editingSubject === result.subject} anotherEditing={editingSubject !== null && editingSubject !== result.subject}
-                canEdit={!admin && !handoff?.locked && !!result.userAnswers && location.state?.entry_source !== 'example' &&
+                editing={editingSubject === result.subject}
+                anotherEditing={markSubject!==null || editingSubject !== null && editingSubject !== result.subject}
+                marks={marks} markControls={markControls} example={example}
+                canEdit={!example && !admin && !handoff?.locked && !!result.userAnswers && location.state?.entry_source !== 'example' &&
                   (!location.state?.ownerId || (persisted && !!onUpdateAnswers &&
-                    (location.state?.entry_source === 'history' || location.state?.savedTimestamps?.includes(result.timestamp))))}
+                    (myPage || location.state?.entry_source === 'history' || location.state?.savedTimestamps?.includes(result.timestamp))))}
                 persisted={persisted} onStart={() => setEditingSubject(result.subject)}
                 onFinish={() => setEditingSubject(null)} onApply={updateAnswers} onDirtyChange={setDirty} />
             </div>
-          </div>
-        ))}
+          </div>;
+        })}
         <div className="field-analysis-live" role="status">{questionAnnouncement}</div>
 
         {/* 메모 한번에 보기 */}
@@ -558,7 +612,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
             새로운 시험 채점하기
           </button>
           <button
-            onClick={() => leave(() => admin ? admin.onBack() : navigate('/history'))}
+            onClick={() => leave(() => myPage?.onHistory ? myPage.onHistory() : admin ? admin.onBack() : navigate('/history'))}
             className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition-colors"
           >
             전체 히스토리 보기
@@ -573,12 +627,12 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
         size="md"
         title={`${activeSubject === 'verbal' ? '언어이해' : '추리논증'} ${activeQuestionNo}번 메모`}
         description={
-          currentUser
+          example ? '예시 메모' : currentUser
             ? '복기 포인트를 적어두세요.'
             : '로그인 후 메모 기능을 이용할 수 있습니다.'
         }
         footer={
-          currentUser ? (
+          example ? <Button variant="outline" type="button" onClick={()=>setNoteModalOpen(false)}>닫기</Button> : currentUser ? (
             <>
               <button
                 type="button"
@@ -618,6 +672,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff }: 
             placeholder="예) 조건 해석을 반대로 함 / 단순 실수"
             className="min-h-40 p-4 text-base leading-relaxed sm:text-sm"
             disabled={!currentUser}
+            readOnly={example}
             onKeyDown={(e) => {
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                 e.preventDefault();

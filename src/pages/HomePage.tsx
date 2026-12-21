@@ -239,9 +239,10 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
             <div className="flex flex-col-reverse sm:flex-row items-center gap-3">
               {currentUser ? (
                 <>
-                  <span className="text-xs sm:text-sm text-gray-600 text-center sm:text-left w-full sm:w-auto">
+                  <Link to="/mypage" aria-label="마이페이지 열기" className="text-xs sm:text-sm text-gray-600 text-center sm:text-left w-full sm:w-auto hover:underline">
                     {currentUser?.user_metadata?.name ? `${currentUser.user_metadata.name}님 오늘도 화이팅!` : user.email}
-                  </span>
+                    {' '}<span aria-hidden="true">›</span>
+                  </Link>
                   <div className="flex items-center gap-3">
                     <Button
                       onClick={() => navigate('/history')}

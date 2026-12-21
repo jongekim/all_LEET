@@ -60,6 +60,8 @@ GitHub에서 `main` 브랜치 보호 규칙을 설정해 `Quality checks`의 성
 
 ## 화면 수준 검증 정책
 
+마이페이지의 0회·1회·2회·3회 이상은 `npm run test:e2e -- e2e/mypage.spec.ts`에서 모의 이력으로 검증한다. 계정별 별표 권한과 삭제는 `node --import tsx scripts/test-grading-bookmarks-sql.ts`로 격리 PostgreSQL에서 확인한다. [마이페이지 설계](grading-experience-phase2.md)
+
 채점 개선 회귀 검증은 `npm run test:e2e -- e2e/grading-phase1.spec.ts e2e/history-security.spec.ts`로 실행한다. Supabase 호스트 전체를 모의 응답으로 연결하여 로그인, 과목별 일부 실패, 저장 응답 유실, 같은 결과의 두 탭 동시 제출, 기간 만료를 확인한다. 같은 테스트에서 학년도·문형 변경 시 답안 이동, 다른 보관본이 있거나 문항 수가 줄 때 확인창 없이 이동하는 동작과 범위를 벗어난 원본 보존, 휴대폰 폭에서 문항 수 대비를 확인한다. 기출의 단일 문형과 과거 홀짝 전환 테스트는 `e2e/past-exams.spec.ts`에 있다.
 
 커뮤니티·채팅 메뉴를 다시 표시하려면 `src/utils/socialFeatureVisibility.ts`의 `SHOW_SOCIAL_FEATURES`를 `true`로 바꾸고 웹앱을 다시 빌드한다. `npm run test:e2e -- e2e/past-exams.spec.ts --grep '하단 메뉴 순서'`로 홈 바로가기와 하단 메뉴를 320px, 390px, 1280px에서 검사한다.

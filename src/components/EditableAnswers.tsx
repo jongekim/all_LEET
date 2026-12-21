@@ -1,5 +1,5 @@
 import { useToolTracking } from '../hooks/useToolTracking';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type ComponentProps } from 'react';
 import { Pencil } from 'lucide-react';
 import type { GradingResult } from '../App';
 import { AnswerSheetResult } from './AnswerSheetResult';
@@ -13,7 +13,7 @@ import '../styles/answer-edit.css';
 
 const label = (answer?: number) => answer ? ['', '①', '②', '③', '④', '⑤'][answer] : '미응답';
 
-export function EditableAnswers({ result, notes, onOpenNote, editing, anotherEditing, canEdit, persisted, onStart, onFinish, onApply, onDirtyChange }: {
+export function EditableAnswers({ result, notes, onOpenNote, editing, anotherEditing, canEdit, persisted, onStart, onFinish, onApply, onDirtyChange, marks, markControls, example }: {
   result: GradingResult;
   notes: Record<number, string>;
   onOpenNote?: (question: number) => void;
@@ -25,6 +25,9 @@ export function EditableAnswers({ result, notes, onOpenNote, editing, anotherEdi
   onFinish: () => void;
   onApply: (expected: GradingResult, answers: Record<number, number>) => Promise<GradingResult>;
   onDirtyChange: (dirty: boolean) => void;
+  marks?: ComponentProps<typeof AnswerSheetResult>['marks'];
+  markControls?: ReactNode;
+  example?: boolean;
 }) {
   const [base, setBase] = useState(result);
   const [draft, setDraft] = useState<Record<number, number>>(() => ({ ...result.userAnswers }));
@@ -103,22 +106,23 @@ export function EditableAnswers({ result, notes, onOpenNote, editing, anotherEdi
       </div>
     </div>
   );
+  const editButton = editing ? <span className="answer-edit-mode">답안 수정 중</span> : canEdit &&
+    <Button ref={observeTool} type="button" variant="outline" size="sm" className="answer-edit-start" disabled={anotherEditing || !computed}
+      title={computed ? undefined : '저장된 정답과 현재 채점 자료가 달라 수정할 수 없습니다.'} onClick={start}>
+      <Pencil className="w-4 h-4" />답안 수정
+    </Button>;
+  const answerSheet = <AnswerSheetResult key={editing ? 'editing' : marks?.select ? 'marking' : 'saved'}
+    total={result.total} userAnswers={editing ? draft : result.userAnswers ?? {}}
+    correctAnswers={result.correctAnswers} notes={notes} onOpenNote={onOpenNote} editing={editing}
+    originalAnswers={base.userAnswers ?? {}} selectedQuestion={selected} onSelectQuestion={setSelected}
+    editor={editor} disabled={saving} marks={marks} />;
   return <>
     <div className="answer-edit-heading">
       <h3 className="text-lg font-bold text-gray-900 mb-4">{result.subject === 'verbal' ? '언어이해' : '추리논증'} - 입력한 답안</h3>
-      {editing ? <span className="answer-edit-mode">답안 수정 중</span> : canEdit &&
-        <Button ref={observeTool} type="button" variant="outline" size="sm" className="answer-edit-start" disabled={anotherEditing || !computed}
-          title={computed ? undefined : '저장된 정답과 현재 채점 자료가 달라 수정할 수 없습니다.'} onClick={start}>
-          <Pencil className="w-4 h-4" />답안 수정
-        </Button>}
+      {markControls ? <div className="mp-result-actions">{editButton}{markControls}</div> : editButton}
     </div>
-    <QuestionStatistics selection={{ year: result.year, subject: result.subject, examType: result.examType }}
-      compatible={hasMatchingAnswers({ year: result.year, subject: result.subject, examType: result.examType }, result.correctAnswers)}>
-      <AnswerSheetResult key={editing ? 'editing' : 'saved'} total={result.total} userAnswers={editing ? draft : result.userAnswers ?? {}}
-        correctAnswers={result.correctAnswers} notes={notes} onOpenNote={onOpenNote}
-        editing={editing} originalAnswers={base.userAnswers ?? {}} selectedQuestion={selected}
-        onSelectQuestion={setSelected} editor={editor} disabled={saving} />
-    </QuestionStatistics>
+    {example ? answerSheet : <QuestionStatistics selection={result}
+      compatible={hasMatchingAnswers(result, result.correctAnswers)}>{answerSheet}</QuestionStatistics>}
     {editing && <div className="answer-edit-footer">
       <div aria-live="polite">
         <p className="answer-edit-count">{changed.length ? `${changed.length}문항 변경 · 예상 정답 ${base.correct} → ${computed?.correct ?? '-'}개` : '수정할 문항을 선택하세요.'}</p>

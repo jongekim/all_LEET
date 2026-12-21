@@ -4,6 +4,7 @@ import { BookOpen, Calendar, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { DdayText } from '../components/DdayText';
 import { guestAuthDestination, guestResultPath, isGuestAuthReturn } from '../utils/guestGrading';
+import { myPageReturn } from '../utils/appRoutes';
 import { kstDate } from '../utils/examScheduleModel';
 
 export function SignupPage() {
@@ -23,7 +24,8 @@ export function SignupPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const guestGrading = isGuestAuthReturn(location.state) || guestAuthDestination() === guestResultPath;
-  const openLogin = () => navigate('/login', { state: guestGrading ? { guestGrading: true } : undefined });
+  const returnTo=myPageReturn(location.state);
+  const openLogin = () => navigate('/login', { state: guestGrading ? { guestGrading: true } : returnTo ? {returnTo} : undefined });
   
   const emailDomains = [
     '@naver.com',

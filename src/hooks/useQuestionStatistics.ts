@@ -13,6 +13,7 @@ type Group = { time: number; rows: CanonicalStatistics[] };
 const cache = new Map<string, Group>();
 const pending = new Map<string, Promise<Group>>();
 let generation: string | undefined;
+const statisticsKey = (year:string) => `${year}:pooled_saved_answers_v2:${CATALOG_ID}:${MAPPING_SHA256}`;
 
 function loadGroup(year: string, key: string): Promise<Group> {
   const stored = cache.get(key);
@@ -38,10 +39,31 @@ function loadGroup(year: string, key: string): Promise<Group> {
   return request;
 }
 
+export async function loadStatisticsYears(years: string[], fresh=false) {
+  const unique=[...new Set(years)].filter(year=>year && year!=='2027');
+  const read=async (refresh:boolean)=>{
+    if(refresh)for(const year of unique)cache.delete(statisticsKey(year));
+    const settled=await Promise.allSettled(unique.map(year=>loadGroup(year,statisticsKey(year))));
+    return {
+      rows:settled.flatMap(result=>result.status==='fulfilled'?result.value.rows:[]),
+      failed:settled.some(result=>result.status==='rejected'),
+    };
+  };
+  let result=await read(fresh);
+  try {validateCanonicalGeneration(result.rows);} catch {
+    result=await read(true);
+    try {validateCanonicalGeneration(result.rows);} catch(error) {
+      console.error('문항 통계 발행본을 확인하지 못했습니다.',error);
+      return {rows:[],failed:true};
+    }
+  }
+  return result;
+}
+
 export function useQuestionStatistics(selection: ExamStatisticsSelection, enabled = true) {
   const { year, subject, examType } = selection;
   const version = answerKeyVersion(selection);
-  const groupKey = `${year}:pooled_saved_answers_v2:${CATALOG_ID}:${MAPPING_SHA256}`;
+  const groupKey = statisticsKey(year);
   const key = `${groupKey}:${subject}:${examType}:${version}`;
   const prerenderRows = useContext(PrerenderStatisticsContext);
   const [result, setResult] = useState<{ key: string; state: CanonicalStatisticsState } | undefined>(() =>

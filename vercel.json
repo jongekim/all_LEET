@@ -324,6 +324,51 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/mypage",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/mypage/rounds",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/mypage/review",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/mypage/result",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/mypage/records",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -436,7 +481,12 @@
     {"source":"/result","destination":"/shells/result.html"},
     {"source":"/admission","destination":"/shells/admission.html"},
     {"source":"/admission-result","destination":"/shells/admission-result.html"},
-    {"source":"/mock-input","destination":"/shells/mock-input.html"}
+    {"source":"/mock-input","destination":"/shells/mock-input.html"},
+    {"source":"/mypage","destination":"/shells/mypage.html"},
+    {"source":"/mypage/rounds","destination":"/shells/mypage/rounds.html"},
+    {"source":"/mypage/review","destination":"/shells/mypage/review.html"},
+    {"source":"/mypage/result","destination":"/shells/mypage/result.html"},
+    {"source":"/mypage/records","destination":"/shells/mypage/records.html"}
   ],
   "trailingSlash": false,
   "functions": {

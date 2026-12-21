@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { DdayText } from '../components/DdayText';
 import { guestAuthDestination, guestResultPath, isGuestAuthReturn } from '../utils/guestGrading';
 import { supabase } from '../contexts/AuthContext';
+import { myPageReturn } from '../utils/appRoutes';
 
 export function LoginPage() {
   const [emailId, setEmailId] = useState('');
@@ -17,6 +18,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const returnTo=myPageReturn(location.state);
   const guestGrading = isGuestAuthReturn(location.state) || guestAuthDestination() === guestResultPath;
   
   const emailDomains = [
@@ -53,7 +55,7 @@ export function LoginPage() {
       setResendSuccess(false);
       setLoading(true);
       await login(fullEmail, password);
-      navigate(guestGrading ? guestResultPath : '/', { replace: guestGrading });
+      navigate(guestGrading ? guestResultPath : returnTo ?? '/', { replace: guestGrading || !!returnTo });
     } catch (err: any) {
       console.error(err);
       if (err.message?.includes('이메일 인증')) {
@@ -196,7 +198,7 @@ export function LoginPage() {
             <p className="text-sm text-gray-600">
               계정이 없으신가요?{' '}
               <button
-                onClick={() => navigate('/signup', { state: guestGrading ? { guestGrading: true } : undefined })}
+                onClick={() => navigate('/signup', { state: guestGrading ? { guestGrading: true } : returnTo ? {returnTo} : undefined })}
                 className="text-blue-600 hover:text-blue-700 font-semibold"
               >
                 회원가입

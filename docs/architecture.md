@@ -51,6 +51,8 @@ Vercel ── Vite build/ 정적 파일·등록된 앱 shell·404 제공
 
 ## 라우팅
 
+로그인 전용 마이페이지 경로는 `/mypage` 아래에 있으며 개인 화면용 HTML을 사용한다. 기존 공식 이력은 `useUserHistory`, 분석은 `myPageModel`, 결과는 기존 `ResultPage`가 담당한다. 예시 답안과 별표는 라우트 내 메모리에서 처리한다. 공개 정답률을 정렬할 때는 통계 캐시를 학년도 단위로 공유한다. [마이페이지 설계](grading-experience-phase2.md)
+
 ### 문항 통계 조회·수동 발행
 
 `QuestionStatistics`/`QuestionRate`와 `useQuestionStatistics`를 결과 답안 및 기출 정답표가 공유한다. 동일 학년도의 두 과목은 `question_statistics_snapshots_v2`의 공통 분포를 한 공개 SELECT로 읽고 양 문형이 5분간 공유 캐시한다. RLS가 현재 발행 세대만 허용한다. 통계 오류·정답 버전 불일치가 개인 결과·메모·정답표를 막지 않는다.

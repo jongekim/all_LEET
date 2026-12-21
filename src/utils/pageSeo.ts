@@ -8,6 +8,7 @@ export const HOME_DESCRIPTION = 'LEET 언어이해·추리논증을 로그인 �
 const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   '/': { title: HOME_TITLE, description: HOME_DESCRIPTION },
   '/history': { title: '성적 분석 및 히스토리 | all LEET', description: 'LEET 채점 결과를 기반으로 성적 분석과 히스토리를 확인하세요.' },
+  '/mypage': { title: '마이페이지 | all LEET', description: '내 기출 회독과 오답 기록을 확인하세요.' },
   '/mock-history': { title: '사설 모의고사 히스토리 | all LEET', description: '사설 모의고사 기록과 추이를 한눈에 확인하세요.' },
   '/privacy-policy': { title: '개인정보처리방침 | all LEET', description: 'all LEET 개인정보처리방침 안내 페이지입니다.' },
   '/terms': { title: '이용약관 | all LEET', description: 'all LEET 이용약관 안내 페이지입니다.' },
@@ -25,7 +26,7 @@ export function getPageSeo(pathname: string, search = '') {
   const path = pathname.replace(/\/$/, '') || '/';
   let seo = ROUTE_SEO[path] ?? (path.startsWith('/community/')
     ? { title: '커뮤니티 게시글 | all LEET', description: 'LEET 수험생 커뮤니티 게시글을 확인하세요.' }
-    : ROUTE_SEO['/']);
+    : path.startsWith('/mypage/') ? ROUTE_SEO['/mypage'] : ROUTE_SEO['/']);
   let canonical = `${CANONICAL_ORIGIN}${path}`;
   if (path === '/past-exams') {
     const { year, subject, examType } = getPastExamSelection(new URLSearchParams(search));

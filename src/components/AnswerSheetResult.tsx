@@ -14,9 +14,10 @@ interface AnswerSheetResultProps {
   correctAnswers?: Record<number, number>;
   notes?: Record<number, string>;
   onOpenNote?: (questionNum: number) => void;
+  marks?: { selected: Set<number>; select?: (number: number) => void; disabled?: (number: number) => boolean };
 }
 
-export function AnswerSheetResult({ total, userAnswers, correctAnswers, notes, onOpenNote, disabled = false, editing = false, originalAnswers = {}, selectedQuestion, onSelectQuestion, editor }: AnswerSheetResultProps) {
+export function AnswerSheetResult({ total, userAnswers, correctAnswers, notes, onOpenNote, marks, disabled = false, editing = false, originalAnswers = {}, selectedQuestion, onSelectQuestion, editor }: AnswerSheetResultProps) {
   const [revealedQuestions, setRevealedQuestions] = useState<Set<number>>(new Set());
 
   const [columns, setColumns] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -115,6 +116,8 @@ export function AnswerSheetResult({ total, userAnswers, correctAnswers, notes, o
           const userAnswer = getUserAnswer(questionNum);
           const noteText = (notes?.[questionNum] || '').trim();
           const hasNote = noteText.length > 0;
+          const marked = !!marks?.selected.has(questionNum);
+          const marking = !!marks?.select && !editing;
           
           return (
             <Fragment key={questionNum}><div
@@ -153,13 +156,14 @@ export function AnswerSheetResult({ total, userAnswers, correctAnswers, notes, o
               <div className="relative">
               <button
                 type="button"
-                disabled={disabled || (!editing && correct !== false)}
+                disabled={disabled || (marking ? marks?.disabled?.(questionNum) : !editing && correct !== false)}
                 style={{ width: '100%', ...(editing && selectedQuestion === questionNum ? { outline: '2px solid #2563eb', outlineOffset: '3px' } : {}) }}
-                aria-label={`${questionNum}번 입력 답안 ${userAnswer || '미응답'}${editing ? ', 답안 수정' : correct === false ? ', 정답 보기' : ''}`}
+                aria-label={marking ? `${questionNum}번 다시 볼 문항` : `${questionNum}번 입력 답안 ${userAnswer || '미응답'}${editing ? ', 답안 수정' : correct === false ? ', 정답 보기' : ''}${marked?', 다시 볼 문항':''}`}
+                aria-pressed={marking ? marked : undefined}
                 className={getCellClassName(questionNum)}
-                onClick={() => handleCellClick(questionNum)}
+                onClick={() => marking ? marks?.select?.(questionNum) : handleCellClick(questionNum)}
               >
-                <div className="text-xs text-gray-500 mb-1">{questionNum}</div>
+                <div className="text-xs text-gray-500 mb-1">{questionNum}{(marked||marking) && <span className="mp-result-star" aria-hidden="true">{marked?'★':'☆'}</span>}</div>
                 <div className="text-lg">{userAnswer || '-'}</div>
                 
                 {!editing && correct !== null && (
@@ -174,7 +178,7 @@ export function AnswerSheetResult({ total, userAnswers, correctAnswers, notes, o
                 {editing && (userAnswers[questionNum] || 0) !== (originalAnswers[questionNum] || 0) && <span className="answer-edit-badge">수정됨</span>}
               </button>
               
-              {!editing && isRevealed && correctAnswers && (
+              {!editing && !marking && isRevealed && correctAnswers && (
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-blue-600 text-white rounded-lg shadow-lg border-2 border-blue-700">
                   <div className="text-xs opacity-80">정답</div>
                   <div className="text-2xl font-bold">{correctAnswers[questionNum]}</div>

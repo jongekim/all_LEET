@@ -19,6 +19,7 @@ import { GuestGradingResultPage } from './pages/GuestGradingResultPage';
 import { clearGuestTransfer, guestAuthDestination, guestResultPath, isGuestAuthReturn, readGuestTransfer } from './utils/guestGrading';
 import { ResultPage } from './pages/ResultPage';
 import { HistoryPage } from './pages/HistoryPage';
+import { MyPage } from './pages/MyPage';
 import { AdmissionPage } from './pages/AdmissionPage';
 import { AdmissionResultPage } from './pages/AdmissionResultPage';
 import { MockExamInputPage } from './pages/MockExamInputPage';
@@ -35,7 +36,7 @@ import { AdminUserDataPage } from './pages/AdminUserDataPage';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { GlobalBottomNav } from './components/GlobalBottomNav';
 import { getPageSeo, getWebPageSchema, WEBSITE_SCHEMA } from './utils/pageSeo';
-import { shouldNoindex } from './utils/appRoutes';
+import { myPageReturn, shouldNoindex } from './utils/appRoutes';
 import { finishPublicHtml } from './utils/publicHtml';
 import { Analytics } from "@vercel/analytics/react"
 
@@ -234,7 +235,9 @@ export function AppContent() {
   // 이력 인증·조회·변경은 사용자별 hook에서 관리한다.
   // ----------------------------------------------------------------
   const handleLogout = async () => { await logout(); };
-  const afterAuth = isGuestAuthReturn(location.state) ? guestResultPath : guestAuthDestination();
+  const guestDestination=guestAuthDestination();
+  const afterAuth = isGuestAuthReturn(location.state) || guestDestination===guestResultPath
+    ? guestResultPath : myPageReturn(location.state) ?? guestDestination;
 
   const user: User = currentUser ? { email: currentUser.email || '' } : { email: '' };
 
@@ -287,6 +290,11 @@ export function AppContent() {
           />
 
           {/* 인증 필요 페이지 (PrivateRoute) */}
+          <Route path="/mypage/*" element={authLoading ? <p role="status" className="p-6">로그인 상태를 확인하고 있어요.</p> :
+            <PrivateRoute fallback={<Navigate to="/login" replace state={{returnTo:location.pathname}}/>}>
+              <MyPage key={ownerId ?? 'guest'} history={history} loading={userHistory.loading.history}
+                error={userHistory.errors.history} retry={()=>void userHistory.reload('history')} onUpdateAnswers={userHistory.updateOfficial}/>
+            </PrivateRoute>}/>
           <Route
             path="/history"
             element={
