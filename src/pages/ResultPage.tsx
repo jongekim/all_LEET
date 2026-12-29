@@ -14,14 +14,16 @@ import { GradingResult, Subject } from '../App';
 import { ResultPanel } from '../components/ResultPanel';
 import { ResultRateVisibilityProvider } from '../components/ResultRateVisibilityProvider';
 import { EditableAnswers } from '../components/EditableAnswers';
-import { editedResult } from '../../supabase/functions/_shared/user-data-rules/answerEdit';
+import { editedResult, sameAnswers } from '../../supabase/functions/_shared/user-data-rules/answerEdit';
 import { Home, Star, X } from 'lucide-react';
 import { useAuth, supabase } from '../contexts/AuthContext';
 import { Textarea } from '../components/ui/textarea';
 import { Button } from '../components/ui/button';
 import { usageAnalytics } from '../utils/usageAnalytics';
 import { beginGuestTransfer } from '../utils/guestGrading';
+import { examDuration, examQuery, examSaveStatus, hasExamConversion, setExamSaveStatus, type ExamResultInfo } from '../utils/examMode';
 import type { GradingContext } from '../utils/analyticsClient';
+import { HistoryApiError } from '../utils/historyApi';
 
 interface ResultWithAnswers extends GradingResult {
   correctAnswers?: Record<number, number>;
@@ -31,6 +33,17 @@ type NotesBySubject = Record<Subject, Record<number, string>>;
 
 function emptyNotesBySubject(): NotesBySubject {
   return { verbal: {}, reasoning: {} };
+}
+
+function savedExamInHistory(history: GradingResult[] | undefined, result: GradingResult, timestamp?: number) {
+  // Once saved, later edits can change the answers while the record identity stays the same.
+  const matches = history?.filter(record =>
+    record.groupTimestamp === result.groupTimestamp && record.total === result.total &&
+    record.year === result.year && record.subject === result.subject && record.examType === result.examType &&
+    (timestamp !== undefined
+      ? record.timestamp === timestamp
+      : sameAnswers(record.userAnswers, result.userAnswers ?? {}, result.total)));
+  return matches?.length === 1 ? matches[0] : undefined;
 }
 
 function Modal({
@@ -114,6 +127,7 @@ export interface AdminResultView {
   onBack: () => void;
 }
 type UpdateAnswers = (expected: GradingResult, answers: Record<number, number>) => Promise<GradingResult>;
+type SaveExam = (result: GradingResult) => Promise<GradingResult | void>;
 type GuestResultHandoff = {
   results: GradingResult[];
   panel: React.ReactNode;
@@ -127,7 +141,17 @@ type MyPageResult = {
   onBack:()=>void; exit?:React.ReactNode; onHistory?:()=>void; bookmarks:BookmarkControls;
 };
 
-export function ResultPage({ admin, onUpdateAnswers, handoff, myPage }: { admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; handoff?: GuestResultHandoff; myPage?:MyPageResult } = {}) {
+type ExamResultProps = {
+  onSaveExam?: SaveExam;
+  examHistory?: GradingResult[];
+};
+
+export function ResultPage({ admin, onUpdateAnswers, handoff, myPage, onSaveExam, examHistory }: ExamResultProps & {
+  admin?: AdminResultView;
+  onUpdateAnswers?: UpdateAnswers;
+  handoff?: GuestResultHandoff;
+  myPage?: MyPageResult;
+} = {}) {
   const location = useLocation();
   const { currentUser } = useAuth();
   const results = myPage?.results ?? admin?.results ?? handoff?.results ?? location.state?.results ?? (location.state?.result ? [location.state.result] : undefined);
@@ -140,10 +164,12 @@ export function ResultPage({ admin, onUpdateAnswers, handoff, myPage }: { admin?
   </div>;
   const resultKey = `${currentUser?.id ?? 'guest'}:${results.map((r: GradingResult) => `${r.subject}:${r.timestamp}`).join(',')}`;
   return <ResultTelemetryProvider source={location.state?.entry_source || 'new_grading'} enabled={!admin&&!myPage?.demo}><ResultRateVisibilityProvider key={resultKey}>
-    <ResultPageContent initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers} handoff={handoff} myPage={myPage} />
+    <ResultPageContent initialResults={results} admin={admin} onUpdateAnswers={onUpdateAnswers}
+      handoff={handoff} myPage={myPage} onSaveExam={onSaveExam}
+      examHistory={currentUser && location.state?.ownerId === currentUser.id ? examHistory : undefined} />
   </ResultRateVisibilityProvider></ResultTelemetryProvider>;
 }
-function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, myPage }: {
+function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, myPage, onSaveExam, examHistory }: ExamResultProps & {
   admin?: AdminResultView; onUpdateAnswers?: UpdateAnswers; initialResults: GradingResult[]; handoff?: GuestResultHandoff; myPage?:MyPageResult;
 }) {
   const location = useLocation();
@@ -155,7 +181,20 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
 
   // 이전 버전과의 호환성을 위해 단일 결과도 처리
   const [localResults, setLocalResults] = useState(initialResults);
-  const finalResults = admin?.results ?? handoff?.results ?? localResults;
+  const exam = !admin && !myPage && !handoff ? location.state?.examResult as ExamResultInfo | undefined : undefined;
+  const priorExamSave = exam && examSaveStatus(exam.id);
+  const savedTimestamp = priorExamSave && 'timestamp' in priorExamSave
+    ? priorExamSave.timestamp : location.state?.savedTimestamps?.[0];
+  const savedExam = exam && savedTimestamp !== undefined
+    ? savedExamInHistory(examHistory, localResults[0], savedTimestamp) : undefined;
+  const finalResults = useMemo(() => admin?.results ?? handoff?.results ?? (savedExam ? [savedExam] : localResults),
+    [admin?.results, handoff?.results, savedExam, localResults]);
+  const examRecord = exam ? finalResults[0] : undefined;
+  const canSaveExamScore = !!exam && !!examRecord && hasExamConversion(exam, examRecord.correct);
+  const [examSaving, setExamSaving] = useState(false);
+  const [examSaveError, setExamSaveError] = useState('');
+  const [examSaveUnconfirmed, setExamSaveUnconfirmed] = useState(false);
+  const examSaveRunning = useRef(false);
   const [transferError, setTransferError] = useState('');
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -191,6 +230,41 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
     !!myPage || location.state?.entry_source==='history' || location.state?.savedTimestamps?.includes(result.timestamp)
     || !!location.state?.guestSaved
   ));
+  const examSavePending = examSaveUnconfirmed || !!priorExamSave && 'pending' in priorExamSave;
+  const examAlreadySaved = !!examRecord && persisted && savedTimestamp !== undefined;
+  const matchingExamRecord = examSavePending && examRecord && savedExamInHistory(examHistory, examRecord);
+  const saveExamResult = async () => {
+    if (!exam || !examRecord || !persisted || !onSaveExam || examSaveRunning.current || examAlreadySaved) return;
+    const previous = examSaveStatus(exam.id);
+    if (previous && 'timestamp' in previous) return;
+    if (examSavePending && !matchingExamRecord) return;
+    examSaveRunning.current = true;
+    setExamSaving(true);
+    setExamSaveError('');
+    setExamSaveStatus(exam.id, { pending: true });
+    try {
+      const saved = matchingExamRecord || await onSaveExam(examRecord);
+      if (!saved) throw new Error('저장 결과를 확인하지 못했습니다.');
+      setExamSaveStatus(exam.id, { timestamp: saved.timestamp });
+      if (!alive.current) return;
+      setLocalResults([saved]);
+      navigate(location.pathname, { replace: true, state: {
+        ...location.state, results: [saved], savedTimestamps: [saved.timestamp],
+      } });
+    } catch (error) {
+      console.error('시험 모드 결과 저장 실패', error);
+      const canRetry = error instanceof HistoryApiError &&
+        ['AUTH_REQUIRED', 'AUTH_UNAVAILABLE', 'OWNER_MISMATCH', 'SESSION_UNAVAILABLE', 'INVALID_INPUT'].includes(error.code);
+      if (canRetry) setExamSaveStatus(exam.id, null);
+      if (alive.current) {
+        setExamSaveUnconfirmed(!canRetry);
+        setExamSaveError(canRetry ? error.message : '저장 결과를 확인하지 못했습니다. 성적 분석에서 기록을 확인해 주세요.');
+      }
+    } finally {
+      examSaveRunning.current = false;
+      if (alive.current) setExamSaving(false);
+    }
+  };
   const myTarget=myPage?.target;
   useEffect(()=>{
     if(myTarget) {
@@ -199,7 +273,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
     }
   },[myTarget]);
   const leave = (action: () => void) => {
-    if (savingAnswers.current || handoff?.saving) return;
+    if (savingAnswers.current || handoff?.saving || examSaveRunning.current) return;
     if (!dirty || window.confirm('저장하지 않은 변경사항을 버리고 이동할까요?')) action();
   };
   const updateAnswers: UpdateAnswers = async (expected, answers) => {
@@ -505,6 +579,9 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {exam && <section aria-label="응시 정보" className="rounded-lg bg-blue-50 p-4 text-sm text-blue-900">
+          <strong>시험 모드</strong> · 설정 {exam.minutes}분 · 풀이 {examDuration(exam.elapsed)} · {exam.expired ? '시간 만료' : '직접 종료'}
+        </section>}
         {/* 종합 점수 (두 과목 모두 채점한 경우) */}
         {hasMultipleSubjects && (
           <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg shadow-lg p-6 text-white">
@@ -534,7 +611,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
 
         {/* 각 과목별 결과 */}
         {finalResults.map((result, index) => {
-          const available=ownSaved(result);
+          const available = exam ? !!savedExam : ownSaved(result);
           const marking=markSubject===result.subject;
           const questionId=(no:number)=>identityFor(result,no)?.question_id;
           const markedIds=new Set(bookmarks.items.map(item=>item.question_id));
@@ -554,7 +631,8 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
             {marking&&bookmarks.saveError&&<p className="text-sm text-red-700" role="alert">별표를 저장하지 못했어요. 표시 상태를 확인하고 다시 눌러 주세요.</p>}
           </div>:undefined;
           return <div key={index}>
-            <ResultPanel result={result} example={example || location.state?.entry_source === 'example'} onQuestionSelect={question => focusQuestion(result.subject, question)} />
+            <ResultPanel result={result} example={example || location.state?.entry_source === 'example'}
+              hasConversion={!exam || hasExamConversion(exam, result.correct)} onQuestionSelect={question => focusQuestion(result.subject, question)} />
 
             <div className="mt-6 bg-white rounded-lg shadow p-4 sm:p-6" data-result-answers={result.subject}
               ref={element => { answerCards.current[result.subject] = element; }}>
@@ -564,6 +642,7 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
                 anotherEditing={markSubject!==null || editingSubject !== null && editingSubject !== result.subject}
                 marks={marks} markControls={markControls} example={example}
                 canEdit={!example && !admin && !handoff?.locked && !!result.userAnswers && location.state?.entry_source !== 'example' &&
+                  (!exam || !!savedExam) &&
                   (!location.state?.ownerId || (persisted && !!onUpdateAnswers &&
                     (myPage || location.state?.entry_source === 'history' || location.state?.savedTimestamps?.includes(result.timestamp))))}
                 persisted={persisted} onStart={() => setEditingSubject(result.subject)}
@@ -584,7 +663,19 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
         </div>}
 
         {handoff && <fieldset className="m-0 min-w-0 border-0 p-0" disabled={editingSubject !== null}>{handoff.panel}</fieldset>}
-        {!handoff && !admin && !currentUser && location.state?.entry_source === 'new_grading' && location.state?.guestAttemptId && (
+        {exam && examRecord && canSaveExamScore && persisted && Object.keys(examRecord.userAnswers ?? {}).length > 0 && (
+          <section aria-label="시험 결과 저장" className="space-y-3 rounded-lg bg-white p-4 shadow sm:p-6">
+            {examAlreadySaved ? <p role="status" className="text-sm text-green-800">
+              {savedExam ? '채점 결과를 저장했어요.' : '저장한 기록은 성적 분석에서 확인해 주세요.'}
+            </p> :
+              <Button onClick={() => void saveExamResult()} disabled={examSaving || (examSavePending && !matchingExamRecord)}>
+                {examSaving ? '저장 중…' : matchingExamRecord ? '저장 기록 확인' : '내 기록에 저장'}
+              </Button>}
+            {!examAlreadySaved && !examSaving && (examSaveError || examSavePending && !matchingExamRecord) &&
+              <p role="alert" className="text-sm text-red-700">{examSaveError || '저장 결과를 확인 중입니다. 성적 분석에서 기록을 확인해 주세요.'}</p>}
+          </section>
+        )}
+        {!handoff && !admin && !currentUser && (!exam || canSaveExamScore) && location.state?.entry_source === 'new_grading' && location.state?.guestAttemptId && (
           <section aria-label="채점 결과 저장" className="space-y-3 rounded-lg bg-white p-4 shadow sm:p-6">
             <h2 className="text-lg font-bold text-gray-900">이 결과를 내 기록에 저장</h2>
             <p className="text-sm text-gray-600">로그인 후 이 화면에서 저장을 이어갈 수 있어요.</p>
@@ -606,11 +697,15 @@ function ResultPageContent({ admin, onUpdateAnswers, initialResults, handoff, my
         {/* 액션 버튼 */}
         <div className="flex flex-col sm:flex-row gap-3">
           <button
-            onClick={() => leave(() => admin ? admin.onBack() : navigate('/'))}
+            onClick={() => leave(() => admin ? admin.onBack() : navigate(exam ? `/past-exams?${examQuery(exam)}` : '/'))}
             className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
           >
-            새로운 시험 채점하기
+            {exam ? '기출문제로 돌아가기' : '새로운 시험 채점하기'}
           </button>
+          {exam?.subject === 'verbal' && <Button variant="outline" onClick={() => leave(() =>
+            navigate(`/exam?${examQuery({ ...exam, subject: 'reasoning' })}&new=1`))}>추리논증 설정</Button>}
+          {exam && <Button variant="outline" onClick={() => leave(() =>
+            navigate(`/exam?${examQuery(exam)}&new=1`))}>새 시험 설정</Button>}
           <button
             onClick={() => leave(() => myPage?.onHistory ? myPage.onHistory() : admin ? admin.onBack() : navigate('/history'))}
             className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition-colors"

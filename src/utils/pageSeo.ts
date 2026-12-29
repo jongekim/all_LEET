@@ -13,6 +13,7 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   '/privacy-policy': { title: '개인정보처리방침 | all LEET', description: 'all LEET 개인정보처리방침 안내 페이지입니다.' },
   '/terms': { title: '이용약관 | all LEET', description: 'all LEET 이용약관 안내 페이지입니다.' },
   '/past-exams/data-guide': { title: '기출 정답·정답률·점수 환산 기준 | all LEET', description: 'LEET 기출 정답 자료의 범위, 문항별 정답률 집계 방식과 표준점수·백분위 산출 기준을 확인하세요.' },
+  '/exam': { title: '시험 모드 | all LEET', description: 'LEET 기출문제를 실전 시계와 OMR 답안지로 풀고 채점하세요.' },
   '/community': { title: '커뮤니티 게시판 | all LEET', description: 'LEET 수험생 커뮤니티 게시판에서 정보를 공유해보세요.' },
   '/login': { title: '로그인 | all LEET', description: 'all LEET 계정으로 로그인하세요.' },
   '/signup': { title: '회원가입 | all LEET', description: 'all LEET 회원가입 페이지입니다.' },

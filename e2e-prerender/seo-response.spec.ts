@@ -7,6 +7,18 @@ import { pathToFileURL } from 'node:url';
 import rows from '../e2e/fixtures/community-public.json';
 import { APP_STATIC_PATHS } from '../src/utils/appRoutes';
 
+test('시험 모드 직접 접속은 noindex 셸과 선택한 시험 설정을 제공한다', async ({ page, request }) => {
+  const path = '/exam?year=2026&subject=verbal&type=even';
+  const response = await request.get(path);
+  expect(response.status()).toBe(200);
+  expect(await response.text()).toContain('<meta name="robots" content="noindex, follow"');
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.fulfill({ json: [] }));
+  await page.goto(path);
+  await expect(page.locator('#selectionLabel')).toHaveText('2026학년도 · 언어이해 · 짝수형');
+  await expect(page.getByRole('button', { name: 'OMR 준비', exact: true })).toBeEnabled();
+});
+
 test('없는 화면과 없는 파일은 기존 앱을 유지하며 실제 404로 응답한다', async ({ request }) => {
   for (const path of ['/seo-no-such-page', '/llms.txt', '/og-image.png', '/admin/no-such-page', '/community/a/b']) {
     const response = await request.get(path);

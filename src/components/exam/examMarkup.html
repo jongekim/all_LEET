@@ -1,0 +1,97 @@
+<main id="home">
+<header><a id="returnLink" href="/">‹ 메인 화면</a><strong>all LEET</strong></header>
+<section class="box" id="pending" hidden aria-label="저장된 응시">
+ <p id="pendingLabel"></p><button id="continueExam" class="primary">이어서 응시</button>
+</section>
+<form class="box" id="setup">
+<h1>시험 설정</h1>
+<div class="selection">
+<strong id="selectionLabel"></strong>
+<nav><a id="changeExam" hidden>시험 변경</a><a id="examPdf" target="_blank" rel="noopener noreferrer">문제지 PDF 열기 ↗</a></nav>
+<small>PDF 탭으로 이동하면 전체화면이 해제될 수 있습니다. 일시정지 전까지 시험 시간은 계속 흐릅니다.</small>
+</div>
+<p id="setupError" class="setup-error" role="alert" hidden>이 시험의 문제지 또는 채점 자료를 사용할 수 없습니다. 다른 시험을 선택해 주세요.</p>
+<div class="setupGrid">
+<div><div class="fields">
+<label>학년도<select id="year"></select></label>
+<label>과목<select id="subject"><option value="verbal">언어이해</option><option value="reasoning">추리논증</option></select></label>
+<label id="formField">문형<select id="formType"></select></label>
+<div><label for="delta">시간 조정 (분)</label><div class="steps"><button type="button" id="minus" aria-label="1분 줄이기">−</button><input type="number" id="delta" value="0" step="1" required><button type="button" id="plus" aria-label="1분 늘리기">+</button></div></div>
+</div>
+<div id="info" aria-live="polite"></div>
+<div class="sectionLabel">종료 전 화면 알림</div>
+<div class="checks"><label><input id="ten" type="checkbox">10분 전</label><label><input id="five" type="checkbox">5분 전</label></div>
+<small>선택한 시점에 화면 전체가 붉은색으로 두 번 천천히 깜빡입니다.</small>
+</div>
+<div id="preview"><div id="instrument">
+<div class="face"><svg id="clock" viewBox="-126 -126 252 252" role="img" aria-label="아날로그 시계"></svg><output aria-live="off" hidden id="digital"></output></div>
+<div id="timeControls">
+ <div id="modes" role="group" aria-label="시계 종류">
+  <button type="button" id="analogMode" aria-pressed="true">아날로그 시계</button>
+  <button type="button" id="electronicMode" aria-pressed="false">전자시계</button>
+ </div>
+ <div id="digitalMode" role="group" aria-label="전자시계 표시 방식" hidden>
+  <button type="button" id="remainingMode" aria-pressed="true">남은 시간</button>
+  <button type="button" id="elapsedMode" aria-pressed="false">지난 시간</button>
+ </div>
+</div>
+<p id="caption"></p></div></div>
+</div>
+<button class="primary" id="prepare">OMR 준비</button>
+<small class="setup-hint">답안지에서 ‘시험 시작’을 누르면 시간이 흐릅니다.</small>
+</form>
+
+
+</main>
+<div id="stage" hidden>
+<aside id="rail">
+<button id="start">시험 시작</button>
+<button id="pause" hidden>일시정지</button>
+<button id="enlarge">필적 확대</button>
+<button id="zoom">답안지 확대</button>
+<button id="answerView" aria-pressed="false" hidden>답란 보기</button>
+<button id="expand">전체화면</button>
+<small id="recoveryNotice" role="status" hidden>이 브라우저에서는 새로고침 시 응시를 복구할 수 없습니다.</small>
+<button id="settings">설정으로</button>
+<button id="leave" hidden>나가기</button>
+<button id="finish" hidden>시험 종료</button>
+</aside>
+<div id="mount">
+<div id="paperViewport">
+<section id="sheet" aria-label="법학적성시험 답안지">
+<div id="print" aria-hidden="true">
+<img id="p2" alt="" draggable="false">
+<img id="p1" alt="" draggable="false">
+<span id="singleNote">3. 이 교시는 단일 문형이므로 문제 유형을 별도로 표기하지 않습니다.</span>
+</div>
+<span id="suffix" aria-hidden="true"></span>
+<svg class="seal" style="top:86.97815%" viewBox="0 0 100 100" role="img" aria-label="본인 확인 올리트인 날인">
+ <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="5"/>
+ <g fill="currentColor" text-anchor="middle" font-size="34" font-weight="700" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+  <text x="50" y="46">올리</text><text x="50" y="78">트인</text>
+ </g>
+</svg>
+<svg class="seal" style="top:92.34034%" viewBox="0 0 100 100" role="img" aria-label="문제 유형 확인 올리트인 날인">
+ <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="5"/>
+ <g fill="currentColor" text-anchor="middle" font-size="34" font-weight="700" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+  <text x="50" y="46">올리</text><text x="50" y="78">트인</text>
+ </g>
+</svg>
+<input id="person" aria-label="성명" maxlength="16" autocomplete="off" spellcheck="false">
+<input id="number" aria-label="수험번호" maxlength="7" inputmode="numeric" autocomplete="off" spellcheck="false">
+<div id="digits" role="group" aria-label="수험번호 표기"></div>
+<div id="types" role="img"></div>
+<div id="cols" role="group" aria-label="답란"></div>
+<svg class="ink" id="ink" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-label="필적확인란"></svg>
+</section>
+</div>
+</div>
+<div class="veil" id="signature" hidden><section class="popup" role="dialog" aria-modal="true" aria-label="필적 작성">
+<div class="between"><h2>필적확인란</h2><div class="row"><button id="undo">한 획 취소</button><button id="clear">지우기</button><button class="primary" id="complete">완료</button></div></div>
+<svg class="ink" id="pad" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-label="필적 확대 작성"></svg>
+<p style="margin:0">법학전문대학원은 여러분을 기다리고 있습니다.</p>
+</section></div>
+<div class="veil" id="confirmEnd" hidden><section class="popup" role="dialog" aria-modal="true" aria-labelledby="asking"><h2 id="asking">시험을 종료하고 바로 채점할까요?</h2><p id="detail"></p><div class="row"><button id="back">계속 풀기</button><button class="primary" id="end">종료 후 채점</button></div></section></div>
+<div id="flash" hidden role="status"><span id="flashText"></span></div>
+<div id="inputToast" role="status" aria-atomic="true"></div>
+</div>

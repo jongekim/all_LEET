@@ -5,10 +5,11 @@ import { FieldAnalysis } from './FieldAnalysis';
 interface ResultPanelProps {
   result: GradingResult;
   example?: boolean;
+  hasConversion?: boolean;
   onQuestionSelect: (question: number) => void;
 }
 
-export function ResultPanel({ result, onQuestionSelect, example = false }: ResultPanelProps) {
+export function ResultPanel({ result, onQuestionSelect, example = false, hasConversion = true }: ResultPanelProps) {
   const projection = projectHistoricalFields(result, example);
   const subjectName = result.subject === 'verbal' ? '언어이해' : '추리논증';
   const correctRate = ((result.correct / result.total) * 100).toFixed(1);
@@ -33,7 +34,7 @@ export function ResultPanel({ result, onQuestionSelect, example = false }: Resul
             </div>
             <div className="text-sm text-green-700 mt-1">{correctRate}%</div>
           </div>
-          <div className="bg-purple-50 rounded-lg p-4">
+          {hasConversion && <><div className="bg-purple-50 rounded-lg p-4">
             <div className="text-sm text-purple-600 font-semibold mb-1">표준점수</div>
             <div className="text-2xl font-bold text-purple-900">
               {result.standardScore}
@@ -52,8 +53,9 @@ export function ResultPanel({ result, onQuestionSelect, example = false }: Resul
           <div className="bg-orange-50 rounded-lg p-4">
             <div className="text-sm text-orange-600 font-semibold mb-1">백분위</div>
             <div className="text-2xl font-bold text-orange-900">{result.percentile}</div>
-          </div>
+          </div></>}
         </div>
+        {!hasConversion && <p className="mt-3 text-sm text-gray-600">이 정답 개수에 해당하는 환산 자료가 없습니다.</p>}
       </div>
 
       {(projection.status === 'ready' || projection.status === 'example') && <FieldAnalysis result={result} analysis={projection.analysis} onQuestionSelect={onQuestionSelect} />}

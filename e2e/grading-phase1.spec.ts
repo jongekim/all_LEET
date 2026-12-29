@@ -74,6 +74,21 @@ async function paste(page: Page, n: number, value: string) {
   }, value);
 }
 
+test('비회원 시험 모드 결과는 로그인 후 확인을 거쳐 한 번 저장한다', async ({ page, context }) => {
+  const { requests } = await mockServices(context);
+  await page.goto('/exam?year=2026&subject=verbal&type=odd');
+  for (const name of ['OMR 준비', '시험 시작', '1번 4번 선지', '시험 종료', '종료 후 채점']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  await loginFromResult(page).click();
+  await login(page);
+  expect(requests).toHaveLength(0);
+  await save(page).click();
+  await expect(page.getByText('채점 결과를 저장했어요.')).toBeVisible();
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({ year: '2026', subject: 'verbal', examType: 'odd', userAnswers: { 1: 4 } });
+});
+
 test('학년도와 문형별 복원, 기출 연결, 붙여넣기, 미입력 이동, 한 과목 채점', async ({ page, context }) => {
   await mockServices(context);
   await page.setViewportSize({ width: 375, height: 812 });
@@ -101,6 +116,9 @@ test('학년도와 문형별 복원, 기출 연결, 붙여넣기, 미입력 이�
   await page.goBack();
   await expect(page).toHaveURL(/past-exams\?year=2025&subject=reasoning&type=even/);
   await page.getByRole('link', { name: '추리논증 채점하기' }).click();
+  // 합성 paste 이벤트는 비활성 입력에도 전달되므로 기출 선택과 초안 복구 완료를 먼저 확인한다.
+  await expect(page.getByRole('heading', { name: '추리논증', exact: true })).toBeFocused();
+  await expect(answer(page, '추리논증', 1)).toBeEnabled();
   await paste(page, 1, '3 1\n5');
   await expect(answer(page, '추리논증', 3)).toHaveValue('5');
   await paste(page, 2, '555');

@@ -369,6 +369,15 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/exam",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -477,6 +486,7 @@
     {"source":"/admin/analytics","destination":"/shells/admin/analytics.html"},
     {"source":"/admin/dday","destination":"/shells/admin/dday.html"},
     {"source":"/admin/announcements","destination":"/shells/admin/announcements.html"},
+    {"source":"/exam","destination":"/shells/exam.html"},
     {"source":"/chat","destination":"/shells/chat.html"},
     {"source":"/result","destination":"/shells/result.html"},
     {"source":"/admission","destination":"/shells/admission.html"},

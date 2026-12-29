@@ -9,13 +9,13 @@ export const APP_STATIC_PATHS = [
   '/', '/login', '/signup', '/forgot-password', '/reset-password',
   '/privacy-policy', '/terms', '/admin', '/admin/push', '/admin/user-data',
   '/admin/analytics', '/admin/dday', '/admin/announcements', '/community',
-  '/past-exams', '/past-exams/data-guide', '/chat', '/result', '/history', '/admission',
+  '/past-exams', '/past-exams/data-guide', '/exam', '/chat', '/result', '/history', '/admission',
   '/admission-result', '/mock-input', '/mock-history', ...MY_PAGE_PATHS,
 ] as const;
 
 export const NOINDEX_PATHS = [
   '/login', '/signup', '/forgot-password', '/reset-password', '/chat',
-  '/result', '/admission', '/admission-result', '/mock-input', ...MY_PAGE_PATHS,
+  '/exam', '/result', '/admission', '/admission-result', '/mock-input', ...MY_PAGE_PATHS,
 ] as const;
 
 export function isAppPath(path: string) {

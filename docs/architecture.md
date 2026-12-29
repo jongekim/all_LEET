@@ -1,5 +1,9 @@
 # 아키텍처
 
+## 시험 모드
+
+공개 시험 모드는 `/exam`에서 지연 로드한다. 메인 바로가기와 기출문제에서 동일한 화면을 열고, 기출문제는 학년도·과목·문형을 쿼리로 넘긴다. 응시와 OMR은 화면 내부에서 관리하고 종료 후 공용 채점 결과를 `/result`에 인계한다. 직접 진입은 noindex 셸로 제공한다. [시험 모드 설계](exam-mode-design.md)
+
 ## 개요
 
 all_LEET은 Vite로 빌드되는 React 단일 페이지 애플리케이션(SPA)이다. 브라우저는 Supabase Auth·PostgREST·Storage·Realtime에 직접 연결하고, 성적 이력 두 종류는 기존 Edge Function으로 저장한다. 이용 통계 수집·관리자 조회용 함수와 DB는 v1.5.0 운영 대상에 적용했다. Vercel은 정적 산출물과 SPA fallback을 제공한다.

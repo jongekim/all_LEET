@@ -16,6 +16,9 @@ import { getQuestionCount } from '../utils/grading';
 import { getPastExamSelection, PAST_EXAM_YEARS } from '../utils/pastExamData';
 import { getPastExamDocuments } from '../utils/pastExamDocuments';
 import { getPastExamHwpFile } from '../utils/pastExamHwpFiles';
+import { examPaper, examQuery } from '../utils/examMode';
+import { useAuth } from '../contexts/AuthContext';
+import { useExamResume } from '../hooks/useExamResume';
 import '../styles/past-exams.css';
 
 const PAST_EXAM_DOCUMENTS = getPastExamDocuments(import.meta.env.VITE_PAST_EXAM_PDF_ORIGIN);
@@ -23,6 +26,7 @@ const HWP_ENABLED = import.meta.env.VITE_PAST_EXAM_HWP_ENABLED !== 'false';
 
 export function PastExamsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { currentUser } = useAuth();
   const { year, subject, examType } = getPastExamSelection(searchParams);
   const yearLabel = year === '09예비' ? '09학년도 예비시험' : `${year}학년도`;
   const subjectLabel = subject === 'verbal' ? '언어이해' : '추리논증';
@@ -38,6 +42,11 @@ export function PastExamsPage() {
   const total = getQuestionCount(year, subject);
   const hasAnswers = Boolean(ANSWER_DATA[year]?.[subject]?.[examType]);
   const scores = SCORE_DATA[year]?.[subject];
+  const selection = { year, subject, examType };
+  const practice = examPaper(selection);
+  const { session, expired } = useExamResume(currentUser?.id ?? null);
+  const sameExam = session && session.year === year && session.subject === subject && session.examType === examType;
+  const active = sameExam && session.phase !== 'result';
 
   useEffect(() => {
     const normalized = new URLSearchParams(searchParams);
@@ -115,7 +124,15 @@ export function PastExamsPage() {
           <p className="past-exam-section-description">{yearLabel} · {subjectLabel} · {typeLabel}</p>
           <PastExamFiles documents={documents} hwpFile={hwpFile} />
           {documents.length > 0 && hasAnswers && Array.from({ length: total }, (_, i) => getCorrectAnswers(year, subject, examType)[i + 1]).every(value => Number.isInteger(value) && value >= 1 && value <= 5) && (
-            <Link to="/" state={{ gradingEntry: { year, subject, examType } }} className="past-exam-link mt-4 text-sm font-semibold text-blue-700 hover:underline">
+            practice ? <>
+              <div className="past-exam-practice-actions">
+                <Link to={`/exam?${examQuery(selection)}`} className="past-exam-start">
+                  {active ? (expired ? '결과 보기' : '이어서 응시') : '시험 모드'}
+                </Link>
+                <Link to="/" state={{ gradingEntry: selection }}>{subjectLabels[subject]} 채점하기</Link>
+              </div>
+              <p className="past-exam-practice-hint">기본 {practice.minutes}분 · OMR 작성 · 종료 즉시 채점</p>
+            </> : <Link to="/" state={{ gradingEntry: selection }} className="past-exam-link mt-4 text-sm font-semibold text-blue-700 hover:underline">
               {subjectLabels[subject]} 채점하기 <span aria-hidden="true">›</span>
             </Link>
           )}
@@ -129,7 +146,7 @@ export function PastExamsPage() {
             <p>법학적성시험 문제의 저작권은 법학전문대학원협의회에 있습니다.</p>
           </div>
         </section>
-        <PastExamReview key={`${year}:${subject}:${examType}`} onOpen={() => {
+        <PastExamReview disabled={!!active} key={`${year}:${subject}:${examType}`} onOpen={() => {
           const attrs = { year, subjects: subject, exam_type: isSingleForm ? 'single' : examType };
           if (hasAnswers) usageAnalytics().track('reference_opened', 'past_exams', { ...attrs, reference_kind: 'answers' });
           if (scores) usageAnalytics().track('reference_opened', 'past_exams', { ...attrs, reference_kind: 'conversion' });

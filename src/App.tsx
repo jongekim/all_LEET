@@ -1,5 +1,5 @@
 import { ResultTelemetryProvider } from './components/ResultTelemetryProvider';
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { useUserHistory } from './hooks/useUserHistory';
 import { useUsageTracking } from './hooks/useUsageTracking';
 import { useServiceActivity } from './hooks/useServiceActivity';
@@ -39,6 +39,10 @@ import { getPageSeo, getWebPageSchema, WEBSITE_SCHEMA } from './utils/pageSeo';
 import { myPageReturn, shouldNoindex } from './utils/appRoutes';
 import { finishPublicHtml } from './utils/publicHtml';
 import { Analytics } from "@vercel/analytics/react"
+
+import './styles/exam-entry.css';
+
+const ExamModePage = lazy(() => import('./pages/ExamModePage').then(module => ({ default: module.ExamModePage })));
 
 // --- 타입 정의 ---
 export type Subject = 'verbal' | 'reasoning';
@@ -238,6 +242,8 @@ export function AppContent() {
   const guestDestination=guestAuthDestination();
   const afterAuth = isGuestAuthReturn(location.state) || guestDestination===guestResultPath
     ? guestResultPath : myPageReturn(location.state) ?? guestDestination;
+  const inExam = location.pathname === '/exam' || location.pathname === '/exam/';
+  const showAppControls = !inExam && !location.pathname.startsWith('/admin');
 
   const user: User = currentUser ? { email: currentUser.email || '' } : { email: '' };
 
@@ -246,8 +252,8 @@ export function AppContent() {
   // ----------------------------------------------------------------
   return (
     <>
-      <div style={{ paddingBottom: location.pathname.startsWith('/admin') ? 0 : '96px' }}>
-        {!location.pathname.startsWith('/admin') && <PushConsent />}
+      <div style={{ paddingBottom: showAppControls ? '96px' : 0 }}>
+        {showAppControls && <PushConsent />}
         <Routes>
           {/* 인증 불필요 페이지 */}
           <Route path="/login" element={currentUser ? <Navigate to={afterAuth} replace /> : <LoginPage />} />
@@ -279,6 +285,10 @@ export function AppContent() {
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/past-exams" element={<ResultTelemetryProvider source="past" enabled><PastExamsPage /></ResultTelemetryProvider>} />
           <Route path="/past-exams/data-guide" element={<PastExamDataGuidePage />} />
+          <Route path="/exam" element={authLoading ? <p role="status" className="p-6">시험 모드를 준비하고 있어요.</p> :
+            <Suspense fallback={<p role="status" className="p-6">시험 모드를 준비하고 있어요.</p>}>
+              <ExamModePage key={ownerId ?? 'guest'} owner={ownerId} />
+            </Suspense>} />
           <Route path="/community/:id" element={<CommunityPostPage />} />
 
           <Route path="/chat" element={<ChatPage />} />
@@ -286,7 +296,11 @@ export function AppContent() {
             path="/result"
             element={new URLSearchParams(location.search).get('save') === 'guest'
               ? <GuestGradingResultPage saveGuest={userHistory.saveGuestOfficial} onUpdateAnswers={userHistory.updateOfficial} />
-              : <ResultPage onUpdateAnswers={userHistory.updateOfficial} />}
+              : <ResultPage
+                  onUpdateAnswers={userHistory.updateOfficial}
+                  onSaveExam={userHistory.addOfficial}
+                  examHistory={!userHistory.loading.history && !userHistory.errors.history ? history : undefined}
+                />}
           />
 
           {/* 인증 필요 페이지 (PrivateRoute) */}
@@ -340,8 +354,8 @@ export function AppContent() {
           />
         </Routes>
       </div>
-      {!location.pathname.startsWith('/admin') && <GlobalBottomNav />}
-      {!location.pathname.startsWith('/admin') && <PWAInstallButton />}
+      {showAppControls && <GlobalBottomNav />}
+      {showAppControls && <PWAInstallButton />}
     </>
   );
 }

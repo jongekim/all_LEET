@@ -17,6 +17,7 @@ import { usageAnalytics } from '../utils/usageAnalytics';
 import { useGradingDraft } from '../hooks/useGradingDraft';
 import { examYearLabel, gradingSubjects, hasAnswers, parseGradingEntry, subjectLabels } from '../utils/gradingDraft';
 import { SHOW_SOCIAL_FEATURES } from '../utils/socialFeatureVisibility';
+import { HomeExamLink } from '../components/HomeExamLink';
 
 interface HomePageProps {
   user: User;
@@ -390,9 +391,10 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
         )}
         {adminError && <p role="status" className="text-sm text-red-700">관리자 권한을 확인하지 못했습니다. 새로고침 후 다시 시도해주세요.</p>}
 
+        <div className="home-entry-stack">
         {/* 로그인 안내 배너 - 비로그인 시에만 표시 */}
         {!currentUser && (
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg shadow-lg p-6 text-white">
+          <div className="home-sign-in-note bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg shadow-lg p-6 text-white">
             <div className="flex items-start gap-4">
               <div className="bg-white/20 backdrop-blur rounded-full p-3 mt-1">
                 <LogIn className="w-6 h-6" />
@@ -407,9 +409,10 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
           </div>
         )}
 
-        <section aria-label="기능 바로가기" className="bg-white rounded-lg shadow p-4 sm:p-5">
+        <section aria-label="기능 바로가기" className="home-shortcuts bg-white rounded-lg shadow p-4 sm:p-5">
+          <HomeExamLink owner={currentUser?.id ?? null} />
           <div
-            className="grid gap-3"
+            className="home-shortcuts-grid grid gap-3"
             style={{
               gridTemplateColumns: 'repeat(auto-fit, minmax(148px, 1fr))',
               wordBreak: 'keep-all',
@@ -529,6 +532,7 @@ export function HomePage({ user, onLogout, onAddToHistory }: HomePageProps) {
             )}
           </div>
         </section>
+        </div>
 
         <div className="bg-white rounded-lg shadow p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row gap-4">
